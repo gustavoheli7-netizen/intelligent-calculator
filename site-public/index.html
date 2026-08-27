@@ -998,7 +998,7 @@ header { padding: 16px; flex-wrap: wrap; gap: 10px; }
 ══════════════════════════════════════════════ -->
 
 <div id="tab-tabela" class="page">
-  <div class="section-label">Tabela TAYU — 07/2026</div>
+  <div class="section-label">Tabela de Referência — Diamantes</div>
   <p style="font-size:11px; color:var(--text-muted); margin-bottom:16px;">Valores em US$/CT. Conversão feita automaticamente pelo câmbio USD inserido nas cotações.</p>
   <table class="ref-table">
     <thead>
@@ -1014,9 +1014,9 @@ header { padding: 16px; flex-wrap: wrap; gap: 10px; }
   <table class="ref-table">
     <thead><tr><th>Tipo</th><th>US$/CT</th></tr></thead>
     <tbody>
-      <tr><td>TTLB (não comprar, só o que tiver)</td><td class="price">300</td></tr>
-      <tr><td>Brown</td><td class="price">130</td></tr>
-      <tr><td>Black</td><td class="price">90</td></tr>
+      <tr><td>Special (sujeito a disponibilidade)</td><td class="price">260</td></tr>
+      <tr><td>Brown</td><td class="price">110</td></tr>
+      <tr><td>Black</td><td class="price">75</td></tr>
     </tbody>
   </table>
 </div>
@@ -1145,33 +1145,33 @@ header { padding: 16px; flex-wrap: wrap; gap: 10px; }
 // ══════════════════════════════════════════════
 
 const DIAMOND_TABLE = [
-  { label: "até 0,8 pts (A 0,8)", min: 0, max: 0.8, usd: 400 },
-  { label: "0,9 a 1,9 pts", min: 0.9, max: 1.9, usd: 360 },
-  { label: "2,0 a 4,9 pts", min: 2.0, max: 4.9, usd: 390 },
-  { label: "5,0 a 7,8 pts", min: 5.0, max: 7.8, usd: 415 },
-  { label: "7,9 a 12,9 pts", min: 7.9, max: 12.9, usd: 400 },
-  { label: "13,0 a 17,0 pts", min: 13.0, max: 17.0, usd: 440 },
-  { label: "18,0 a 23,0 pts", min: 18.0, max: 23.0, usd: 560 },
-  { label: "24,0 a 27,0 pts", min: 24.0, max: 27.0, usd: 600 },
-  { label: "28,0 a 33,0 pts", min: 28.0, max: 33.0, usd: 770 },
-  { label: "34,0 a 38,0 pts", min: 34.0, max: 38.0, usd: 790 },
-  { label: "39,0 a 49,0 pts", min: 39.0, max: 49.0, usd: 820 },
-  { label: "50,0 a 59,0 pts", min: 50.0, max: 59.0, usd: 960 },
-  { label: "60,0 a 69,0 pts", min: 60.0, max: 69.0, usd: 1050 },
-  { label: "70,0 a 79,0 pts", min: 70.0, max: 79.0, usd: 1260 },
-  { label: "80,0 a 89,0 pts", min: 80.0, max: 89.0, usd: 1480 },
-  { label: "90,0 a 99,0 pts", min: 90.0, max: 99.0, usd: 1780 },
-  { label: "100,0 a 119,0 pts", min: 100.0, max: 119.0, usd: 2100 },
-  { label: "120+ pts", min: 120.0, max: 149.9, usd: 2400 },
-  { label: "150+ pts", min: 150.0, max: 199.9, usd: 3220 },
-  { label: "200+ pts", min: 200.0, max: 299.9, usd: 5000 },
-  { label: "300+ pts", min: 300.0, max: Infinity, usd: 10640 },
+  { label: "até 0,8 pts (A 0,8)", min: 0, max: 0.8, usd: 320 },
+  { label: "0,9 a 1,9 pts", min: 0.9, max: 1.9, usd: 300 },
+  { label: "2,0 a 4,9 pts", min: 2.0, max: 4.9, usd: 330 },
+  { label: "5,0 a 7,8 pts", min: 5.0, max: 7.8, usd: 350 },
+  { label: "7,9 a 12,9 pts", min: 7.9, max: 12.9, usd: 340 },
+  { label: "13,0 a 17,0 pts", min: 13.0, max: 17.0, usd: 380 },
+  { label: "18,0 a 23,0 pts", min: 18.0, max: 23.0, usd: 480 },
+  { label: "24,0 a 27,0 pts", min: 24.0, max: 27.0, usd: 520 },
+  { label: "28,0 a 33,0 pts", min: 28.0, max: 33.0, usd: 660 },
+  { label: "34,0 a 38,0 pts", min: 34.0, max: 38.0, usd: 680 },
+  { label: "39,0 a 49,0 pts", min: 39.0, max: 49.0, usd: 710 },
+  { label: "50,0 a 59,0 pts", min: 50.0, max: 59.0, usd: 830 },
+  { label: "60,0 a 69,0 pts", min: 60.0, max: 69.0, usd: 910 },
+  { label: "70,0 a 79,0 pts", min: 70.0, max: 79.0, usd: 1090 },
+  { label: "80,0 a 89,0 pts", min: 80.0, max: 89.0, usd: 1280 },
+  { label: "90,0 a 99,0 pts", min: 90.0, max: 99.0, usd: 1540 },
+  { label: "100,0 a 119,0 pts", min: 100.0, max: 119.0, usd: 1820 },
+  { label: "120+ pts", min: 120.0, max: 149.9, usd: 2080 },
+  { label: "150+ pts", min: 150.0, max: 199.9, usd: 2790 },
+  { label: "200+ pts", min: 200.0, max: 299.9, usd: 4330 },
+  { label: "300+ pts", min: 300.0, max: Infinity, usd: 9200 },
 ];
 
 const SPECIAL_DIAMONDS = [
-  { label: "TTLB (não comprar, só o que tiver)", usd: 300 },
-  { label: "Brown", usd: 130 },
-  { label: "Black", usd: 90 },
+  { label: "Special (sujeito a disponibilidade)", usd: 260 },
+  { label: "Brown", usd: 110 },
+  { label: "Black", usd: 75 },
 ];
 
 // Multiplicador do ouro: peso × fino × liga × MULT_OURO
