@@ -1,0 +1,9 @@
+{
+  "name": "intelligent-calculator",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Intelligent Calculator — calculadora de faturamento de joalheria com IA",
+  "scripts": {
+    "build:public": "node scripts/sync-public.js"
+  }
+}

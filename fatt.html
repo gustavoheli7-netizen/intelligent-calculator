@@ -1,0 +1,3234 @@
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Intelligent Calculator — Calculadora de Joias com IA</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --gold: #c9a84c;
+  --gold-light: #e8cc7a;
+  --gold-dim: #8a6f2e;
+  --bg: #0d0c09;
+  --bg2: #141209;
+  --bg3: #1c1a12;
+  --bg4: #242118;
+  --border: #2e2a1a;
+  --text: #e8e0cc;
+  --text-dim: #9a9070;
+  --text-muted: #5a5440;
+  --red: #c05050;
+  --green: #5a9e6f;
+  --radius: 10px;
+  --radius-sm: 7px;
+  --shadow: 0 8px 30px rgba(0,0,0,0.35);
+  --ring: 0 0 0 3px rgba(201,168,76,0.18);
+}
+
+html { scroll-behavior: smooth; overflow-x: clip; }
+
+body {
+  overflow-x: clip;
+  font-family: 'DM Mono', ui-monospace, monospace;
+  background:
+    radial-gradient(900px 500px at 100% -10%, rgba(201,168,76,0.06), transparent 60%),
+    radial-gradient(700px 400px at -10% 0%, rgba(201,168,76,0.04), transparent 55%),
+    var(--bg);
+  background-attachment: fixed;
+  color: var(--text);
+  min-height: 100vh;
+  font-size: 13px;
+  -webkit-font-smoothing: antialiased;
+  line-height: 1.5;
+}
+
+::selection { background: rgba(201,168,76,0.25); color: var(--gold-light); }
+* { scrollbar-width: thin; scrollbar-color: var(--border) transparent; }
+*::-webkit-scrollbar { width: 10px; height: 10px; }
+*::-webkit-scrollbar-thumb { background: var(--border); border-radius: 20px; }
+*::-webkit-scrollbar-thumb:hover { background: var(--gold-dim); }
+
+/* -- HEADER -- */
+header {
+  border-bottom: 1px solid var(--border);
+  padding: 22px 32px;
+  display: flex;
+  align-items: baseline;
+  gap: 20px;
+  background: linear-gradient(180deg, rgba(36,33,24,0.85), rgba(20,18,9,0.92));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+header h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 24px;
+  font-weight: 300;
+  letter-spacing: 0.08em;
+  color: var(--gold-light);
+}
+
+header h1 span {
+  font-style: italic;
+  color: var(--gold);
+}
+
+.header-sub {
+  font-size: 11px;
+  color: var(--text-muted);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+/* -- NAV TABS -- */
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid var(--border);
+  background: rgba(20,18,9,0.85);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  padding: 0 32px;
+  position: sticky;
+  top: 67px;
+  z-index: 99;
+  overflow-x: auto;
+}
+
+.tab {
+  padding: 13px 18px;
+  cursor: pointer;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 2px solid transparent;
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+  user-select: none;
+  white-space: nowrap;
+  border-radius: 8px 8px 0 0;
+}
+
+.tab:hover { color: var(--text-dim); background: rgba(201,168,76,0.04); }
+
+.tab.active {
+  color: var(--gold);
+  border-bottom-color: var(--gold);
+}
+
+.supabase-panel {
+  display: none;
+  border: 1px solid var(--border);
+  background: rgba(20,18,9,0.72);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+  margin-bottom: 22px;
+}
+
+.supabase-login-form {
+  display: grid;
+  grid-template-columns: minmax(180px, 1fr) minmax(180px, 1fr) auto auto;
+  gap: 8px;
+  align-items: end;
+}
+
+.supabase-logged {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.supabase-status {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 8px;
+}
+
+.supabase-status.ok { color: var(--green); }
+.supabase-status.erro { color: var(--red); }
+.supabase-status.info { color: var(--text-dim); }
+.supabase-user-meta { font-size: 11px; color: var(--text-dim); }
+.supabase-user-meta strong { color: var(--gold-light); font-weight: 500; }
+
+/* -- MAIN LAYOUT -- */
+.container {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 32px;
+}
+
+.page { display: none; animation: fade 0.25s ease; }
+.page.active { display: block; }
+@keyframes fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* -- SECTION LABELS -- */
+.section-label {
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--gold-dim);
+  margin-bottom: 12px;
+  margin-top: 30px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.section-label::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, var(--border), transparent);
+}
+
+/* -- INPUTS -- */
+.field { margin-bottom: 14px; }
+
+label {
+  display: block;
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-bottom: 6px;
+  letter-spacing: 0.06em;
+}
+
+input[type=text],
+input[type=email],
+input[type=password],
+input[type=number],
+select,
+textarea {
+  width: 100%;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: 'DM Mono', ui-monospace, monospace;
+  font-size: 13px;
+  padding: 10px 12px;
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+  -webkit-appearance: none;
+}
+
+input::placeholder, textarea::placeholder { color: var(--text-muted); }
+
+input:hover, select:hover, textarea:hover { border-color: var(--gold-dim); }
+
+input:focus, select:focus, textarea:focus {
+  border-color: var(--gold);
+  box-shadow: var(--ring);
+  background: var(--bg4);
+}
+
+select { cursor: pointer; }
+select option { background: var(--bg3); }
+textarea { resize: vertical; min-height: 60px; }
+
+/* -- COTACAO BAR -- */
+.cotacao-bar {
+  background: linear-gradient(180deg, var(--bg4), var(--bg3));
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex-wrap: wrap;
+  margin-bottom: 28px;
+  box-shadow: var(--shadow);
+}
+
+.cotacao-item {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.cotacao-item .clabel {
+  font-size: 10px;
+  color: var(--text-muted);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.cotacao-item .cval {
+  font-size: 19px;
+  color: var(--gold);
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 600;
+}
+
+.cotacao-item .cval small {
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.cotacao-sep { width: 1px; height: 38px; background: var(--border); }
+
+/* -- GRID -- */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
+.grid-4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 14px; }
+
+/* -- DIAMOND LIST -- */
+#diamond-list { margin-top: 8px; }
+
+.diamond-row {
+  display: grid;
+  grid-template-columns: 90px 90px 160px 1fr 32px;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.diamond-row:hover { border-color: var(--gold-dim); background: var(--bg4); }
+.diamond-row label { margin: 0; font-size: 10px; }
+
+.diamond-row-price {
+  font-size: 13px;
+  color: var(--gold);
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 600;
+  text-align: right;
+}
+
+/* -- INSUMOS EXTRAS -- */
+#insumo-list { margin-top: 8px; }
+
+.insumo-row {
+  display: grid;
+  grid-template-columns: 180px 90px 90px 90px 1fr 32px;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.2s, background 0.2s;
+}
+
+.insumo-row:hover { border-color: var(--gold-dim); background: var(--bg4); }
+.insumo-row label { margin: 0; font-size: 10px; }
+
+.insumo-row-price {
+  font-size: 13px;
+  color: var(--gold);
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 600;
+  text-align: right;
+}
+
+.btn-remove {
+  background: none;
+  border: 1px solid transparent;
+  color: var(--red);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 4px 8px;
+  border-radius: 6px;
+  opacity: 0.55;
+  transition: opacity 0.2s, background 0.2s, border-color 0.2s;
+}
+
+.btn-remove:hover { opacity: 1; background: rgba(192,80,80,0.12); border-color: rgba(192,80,80,0.4); }
+
+/* -- RESULT BOX -- */
+.result-box {
+  background: linear-gradient(180deg, var(--bg4), var(--bg3));
+  border: 1px solid var(--gold-dim);
+  border-radius: var(--radius);
+  padding: 22px 24px;
+  margin-top: 24px;
+  box-shadow: var(--shadow);
+}
+
+.result-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-dim);
+}
+
+.result-line:last-child { border-bottom: none; }
+
+.result-line.total {
+  font-size: 18px;
+  color: var(--gold-light);
+  font-family: 'Cormorant Garamond', serif;
+  font-weight: 600;
+  margin-top: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--gold-dim);
+  border-bottom: none;
+}
+
+.result-line .val { color: var(--text); text-align: right; }
+.result-line.total .val { color: var(--gold); }
+
+/* -- BUTTONS -- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-dim);
+  font-family: 'DM Mono', ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 10px 16px;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.2s, background 0.2s, transform 0.05s;
+}
+
+.btn:hover {
+  border-color: var(--gold-dim);
+  color: var(--gold);
+  background: var(--bg4);
+}
+
+.btn:active { transform: translateY(1px); }
+
+.btn-primary {
+  border-color: var(--gold-dim);
+  color: var(--gold);
+  background: linear-gradient(180deg, rgba(201,168,76,0.14), rgba(201,168,76,0.06));
+}
+
+.btn-primary:hover {
+  background: linear-gradient(180deg, rgba(201,168,76,0.22), rgba(201,168,76,0.1));
+  border-color: var(--gold);
+}
+
+.btn-sm {
+  font-size: 10px;
+  padding: 7px 13px;
+}
+
+.btn-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+/* -- COTACAO HISTORY TABLE -- */
+.hist-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  margin-top: 8px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.hist-table th {
+  text-align: left;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--gold-dim);
+  padding: 11px 12px;
+  background: var(--bg4);
+  border-bottom: 1px solid var(--border);
+  font-weight: 400;
+}
+
+.hist-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-dim);
+}
+
+.hist-table tr:last-child td { border-bottom: none; }
+.hist-table tbody tr { transition: background 0.15s; }
+.hist-table tr:hover td { background: var(--bg4); }
+.hist-table .date-col { color: var(--text-muted); font-size: 11px; }
+.hist-table .val-col { color: var(--gold); font-family: 'Cormorant Garamond', serif; font-size: 14px; }
+
+.badge {
+  display: inline-block;
+  padding: 3px 9px;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  border-radius: 20px;
+  background: rgba(90,158,111,0.14);
+  color: var(--green);
+  border: 1px solid rgba(90,158,111,0.35);
+}
+
+/* -- SAVED PIECES -- */
+.piece-card {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.1s;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px;
+  align-items: start;
+}
+
+.piece-card:hover { border-color: var(--gold-dim); background: var(--bg4); transform: translateY(-1px); }
+
+.piece-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 16px;
+  color: var(--gold-light);
+  font-weight: 400;
+}
+
+.piece-meta {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+.piece-actions { display: flex; gap: 6px; }
+
+/* -- EMPTY STATE -- */
+.empty {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--text-muted);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  line-height: 1.9;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  background: rgba(28,26,18,0.4);
+}
+
+/* -- DIAMOND TABLE REFERENCE -- */
+.ref-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.ref-table th {
+  text-align: left;
+  color: var(--gold-dim);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 10px 12px;
+  font-weight: 400;
+  background: var(--bg4);
+  border-bottom: 1px solid var(--border);
+}
+
+.ref-table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(46,42,26,0.5);
+  color: var(--text-dim);
+}
+
+.ref-table tr:last-child td { border-bottom: none; }
+.ref-table tr:hover td { background: var(--bg4); }
+.ref-table .price { color: var(--gold); font-family: 'Cormorant Garamond', serif; font-size: 14px; }
+
+/* -- FICHA (FOTO) -- */
+.ficha-apikey-box {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin-bottom: 24px;
+}
+
+.ficha-hint {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 12px;
+  letter-spacing: 0.03em;
+  line-height: 1.6;
+}
+
+.ficha-status { font-size: 11px; margin-top: 10px; letter-spacing: 0.04em; }
+.ficha-status.ok { color: var(--green); }
+.ficha-status.erro { color: var(--red); }
+
+.ficha-dropzone {
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  padding: 32px 20px;
+  text-align: center;
+  background: rgba(28,26,18,0.4);
+  transition: border-color 0.2s, background 0.2s;
+  margin-bottom: 20px;
+}
+
+.ficha-dropzone.dragover { border-color: var(--gold); background: rgba(201,168,76,0.06); }
+.ficha-dropzone p { font-size: 12px; color: var(--text-dim); margin-bottom: 14px; }
+
+.ficha-link-json { font-size: 11px; color: var(--text-muted); text-decoration: underline; cursor: pointer; }
+.ficha-link-json:hover { color: var(--gold); }
+
+.ficha-progresso {
+  font-size: 12px;
+  color: var(--gold);
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.ficha-card {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+
+.ficha-card.erro { border-color: var(--red); }
+.ficha-card.lendo { border-color: var(--gold-dim); opacity: 0.75; }
+
+.ficha-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.ficha-card-body { display: grid; grid-template-columns: 160px 1fr; gap: 18px; }
+.ficha-card-body > div { min-width: 0; }
+
+.ficha-thumb { width: 100%; border-radius: var(--radius-sm); border: 1px solid var(--border); object-fit: cover; }
+
+.ficha-mini-field { margin-bottom: 8px; }
+.ficha-mini-field label { font-size: 9px; margin-bottom: 3px; }
+.ficha-mini-field input, .ficha-mini-field select { font-size: 12px; padding: 7px 9px; }
+
+.table-scroll { width: 100%; min-width: 0; max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+.ficha-comp-table { width: 100%; min-width: 480px; border-collapse: collapse; font-size: 11px; margin-top: 10px; }
+.ficha-comp-table th {
+  text-align: left; color: var(--gold-dim); font-size: 9px; letter-spacing: 0.08em;
+  text-transform: uppercase; padding: 6px 6px; border-bottom: 1px solid var(--border); font-weight: 400;
+}
+.ficha-comp-table td { padding: 4px 6px; border-bottom: 1px solid rgba(46,42,26,0.5); }
+.ficha-comp-table input, .ficha-comp-table select { font-size: 11px; padding: 5px 7px; }
+
+.pend { border-color: var(--red) !important; box-shadow: 0 0 0 2px rgba(192,80,80,0.18); }
+.linha-insumo-faltante td { background: rgba(192,80,80,0.08); }
+.linha-alerta td { background: rgba(201,168,76,0.08); }
+
+.ficha-contador { font-size: 11px; color: var(--text-muted); margin-top: 24px; letter-spacing: 0.06em; }
+
+/* -- TOAST -- */
+#toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: var(--bg4);
+  border: 1px solid var(--gold-dim);
+  border-radius: var(--radius);
+  color: var(--gold-light);
+  font-size: 12px;
+  padding: 12px 18px;
+  opacity: 0;
+  transform: translateY(12px);
+  transition: opacity 0.3s, transform 0.3s;
+  pointer-events: none;
+  z-index: 999;
+  letter-spacing: 0.06em;
+  box-shadow: var(--shadow);
+  max-width: 90vw;
+}
+
+#toast.show { opacity: 1; transform: translateY(0); }
+
+/* -- THEME TOGGLE BUTTON -- */
+#theme-toggle { margin-left: auto; align-self: center; }
+
+/* -- LIGHT THEME -- */
+html[data-theme="light"] {
+  --gold: #9a7820;
+  --gold-light: #6f561c;
+  --gold-dim: #8a6c24;
+  --bg: #f3eee2;
+  --bg2: #ece5d5;
+  --bg3: #ffffff;
+  --bg4: #f7f1e3;
+  --border: #e2dac6;
+  --text: #2a2620;
+  --text-dim: #6b6450;
+  --text-muted: #9a9276;
+  --red: #b03b3b;
+  --green: #3f7d54;
+  --shadow: 0 8px 30px rgba(120,100,40,0.12);
+  --ring: 0 0 0 3px rgba(168,132,47,0.22);
+}
+
+html[data-theme="light"] body {
+  background:
+    radial-gradient(900px 500px at 100% -10%, rgba(201,168,76,0.12), transparent 60%),
+    radial-gradient(700px 400px at -10% 0%, rgba(201,168,76,0.08), transparent 55%),
+    var(--bg);
+}
+
+html[data-theme="light"] header {
+  background: linear-gradient(180deg, rgba(255,255,255,0.9), rgba(246,240,226,0.92));
+}
+
+html[data-theme="light"] .tabs { background: rgba(246,240,226,0.85); }
+
+html[data-theme="light"] ::selection { background: rgba(168,132,47,0.22); color: var(--gold-light); }
+
+html[data-theme="light"] .btn-primary {
+  background: linear-gradient(180deg, rgba(168,132,47,0.16), rgba(168,132,47,0.07));
+}
+
+html[data-theme="light"] .cotacao-bar,
+html[data-theme="light"] .result-box {
+  background: linear-gradient(180deg, #ffffff, var(--bg4));
+}
+
+/* -- PRINT (orçamento PDF) -- */
+#print-area { display: none; }
+
+@media print {
+  body { background: #fff !important; }
+  body * { visibility: hidden; }
+  #print-area { display: block !important; }
+  #print-area, #print-area * { visibility: visible; }
+  #print-area { position: absolute; left: 0; top: 0; width: 100%; }
+  @page { margin: 14mm; }
+}
+
+/* -- RESPONSIVE -- */
+@media (max-width: 600px) {
+body { background-attachment: scroll; }
+.container { padding: 16px; }
+.grid-2 { grid-template-columns: 1fr; }
+.grid-3 { grid-template-columns: 1fr 1fr; }
+.grid-4 { grid-template-columns: 1fr 1fr; }
+header { padding: 16px; flex-wrap: wrap; gap: 10px; }
+.tabs { padding: 0 12px; top: 0; }
+.cotacao-sep { display: none; }
+.diamond-row { grid-template-columns: 1fr 1fr; gap: 8px; }
+.diamond-row-price { grid-column: 1/3; text-align: left; }
+.insumo-row { grid-template-columns: 1fr 1fr; gap: 8px; }
+.insumo-row-price { grid-column: 1/3; text-align: left; }
+
+/* -- FICHA (FOTO) / INSUMOS no celular -- */
+.ficha-apikey-row { grid-template-columns: 1fr; }
+.supabase-login-form { grid-template-columns: 1fr; }
+.ficha-apikey-row .btn-row { justify-content: flex-start; }
+.ficha-card .grid-3 { grid-template-columns: 1fr; }
+.ficha-card-body { grid-template-columns: 1fr; }
+.ficha-thumb { max-width: 220px; }
+.ficha-dropzone { padding: 22px 12px; }
+.ficha-dropzone .btn-row, .ficha-dropzone label.btn { width: 100%; justify-content: center; }
+#ficha-calc-row, .ficha-card-head { flex-wrap: wrap; }
+#ficha-calc-row .btn, .ficha-card-head .btn-row { width: 100%; }
+.ficha-card-head .btn-row .btn { flex: 1; }
+.linha-insumo-faltante input, .linha-insumo-faltante label, .linha-insumo-faltante button { display: block; width: 100%; margin: 4px 0; }
+
+/* -- TABELAS EMPILHADAS (ficha-comp-table, insumos cadastrados, resultado por ficha) -- */
+.ficha-comp-table, .stack-mobile { border: none; }
+.ficha-comp-table thead, .stack-mobile thead { display: none; }
+.ficha-comp-table tbody tr, .stack-mobile tbody tr {
+  display: block;
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  background: var(--bg3);
+}
+.ficha-comp-table td, .stack-mobile td {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid rgba(46,42,26,0.4);
+  padding: 6px 2px;
+  text-align: right;
+}
+.ficha-comp-table td:last-child, .stack-mobile td:last-child { border-bottom: none; }
+.ficha-comp-table td::before, .stack-mobile td::before {
+  content: attr(data-label);
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-dim);
+  text-align: left;
+  margin-right: 8px;
+  flex-shrink: 0;
+}
+.ficha-comp-table td[colspan], .stack-mobile td[colspan] {
+  display: block;
+  text-align: left;
+}
+.ficha-comp-table td[colspan]::before, .stack-mobile td[colspan]::before { content: none; }
+.ficha-comp-table input, .ficha-comp-table select,
+.stack-mobile input, .stack-mobile select { max-width: 60%; }
+}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./config.js"></script>
+
+</head>
+<body>
+
+<header>
+  <h1>Intelligent Calculator <span>Joalheria</span></h1>
+  <span class="header-sub">Calculadora de Faturamento</span>
+  <button id="theme-toggle" class="btn btn-sm" onclick="toggleTheme()" title="Alternar tema claro/escuro">☀ Tema claro</button>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="showTab('calc', this)">Calculadora</div>
+  <div class="tab" onclick="showTab('pecas', this)">Peças Salvas</div>
+  <div class="tab" onclick="showTab('cotacoes', this)">Cotações</div>
+  <div class="tab" onclick="showTab('tabela', this)">Tabela Diamantes</div>
+  <div class="tab" onclick="showTab('ficha', this)">Ficha (foto)</div>
+  <div class="tab" onclick="showTab('insumos', this)">Insumos</div>
+</div>
+
+<div class="container">
+
+<div id="supabase-panel" class="supabase-panel">
+  <div id="supabase-login-form" class="supabase-login-form">
+    <div class="field" style="margin-bottom:0;">
+      <label for="inp-supabase-email">Email</label>
+      <input type="email" id="inp-supabase-email" autocomplete="email" placeholder="email@exemplo.com">
+    </div>
+    <div class="field" style="margin-bottom:0;">
+      <label for="inp-supabase-password">Senha</label>
+      <input type="password" id="inp-supabase-password" autocomplete="current-password" placeholder="senha">
+    </div>
+    <button class="btn btn-sm btn-primary" onclick="fazerLogin()">Entrar</button>
+    <button class="btn btn-sm" onclick="criarContaSupabase()">Criar conta</button>
+  </div>
+  <div id="supabase-logged" class="supabase-logged">
+    <div class="supabase-user-meta">
+      Conectado: <strong id="supabase-user">-</strong> · acesso: <strong id="supabase-role">-</strong>
+    </div>
+    <div class="btn-row" style="margin:0;">
+      <button class="btn btn-sm" id="btn-migrar-local" onclick="importarLocalStorageParaSupabase()">Importar dados locais</button>
+      <button class="btn btn-sm" onclick="exportarBackupJSON()">Exportar backup</button>
+      <button class="btn btn-sm" onclick="sairSupabase()">Sair</button>
+    </div>
+  </div>
+  <div id="supabase-status" class="supabase-status" aria-live="polite">Inicializando...</div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TAB 1 — CALCULADORA
+══════════════════════════════════════════════ -->
+
+<div id="tab-calc" class="page active">
+
+  <div class="section-label">Cotação do Dia</div>
+
+  <div class="cotacao-bar" id="cotacao-bar">
+    <div class="cotacao-item">
+      <span class="clabel">Fino do Ouro</span>
+      <span class="cval" id="display-fino">—<small> R$/g</small></span>
+    </div>
+    <div class="cotacao-sep"></div>
+    <div class="cotacao-item">
+      <span class="clabel">Multiplicador</span>
+      <span class="cval">1,34</span>
+    </div>
+    <div class="cotacao-sep"></div>
+    <div class="cotacao-item">
+      <span class="clabel">Dólar (USD)</span>
+      <span class="cval" id="display-usd">—<small> R$/US$</small></span>
+    </div>
+    <div class="cotacao-sep"></div>
+    <div class="cotacao-item">
+      <span class="clabel">Data</span>
+      <span class="cval" id="display-data" style="font-size:14px;color:var(--text-dim);">—</span>
+    </div>
+    <div style="margin-left:auto;">
+      <button class="btn btn-sm btn-primary" onclick="showCotacaoForm()">✦ Atualizar cotação</button>
+    </div>
+  </div>
+
+  <!-- Form cotação -->
+
+  <div id="cotacao-form" style="display:none; margin-bottom:24px;">
+    <div class="grid-4">
+      <div class="field">
+        <label for="inp-fino">Fino do ouro (R$/g)</label>
+        <input type="number" id="inp-fino" step="0.01" placeholder="ex: 285.50">
+      </div>
+      <div class="field">
+        <label for="inp-usd">Dólar (R$/US$)</label>
+        <input type="number" id="inp-usd" step="0.01" placeholder="ex: 5.40">
+      </div>
+      <div class="field">
+        <label for="inp-data-cot">Data da cotação</label>
+        <input type="text" id="inp-data-cot" placeholder="ex: 25/03/2026">
+      </div>
+    </div>
+    <div class="btn-row" style="margin-top:10px;">
+      <button class="btn btn-primary btn-sm" onclick="salvarCotacao()">Salvar cotação</button>
+      <button class="btn btn-sm" onclick="document.getElementById('cotacao-form').style.display='none'">Cancelar</button>
+    </div>
+  </div>
+
+  <!-- Dados da peça -->
+
+  <div class="section-label">Dados da Peça</div>
+
+  <div class="grid-3">
+    <div class="field">
+      <label for="inp-nome">Nome da peça (opcional)</label>
+      <input type="text" id="inp-nome" placeholder="ex: Anel solitário">
+    </div>
+    <div class="field">
+      <label for="inp-peso">Peso total (g)</label>
+      <input type="number" id="inp-peso" step="0.001" placeholder="0.000">
+    </div>
+    <div class="field">
+      <label for="inp-liga">Liga do ouro</label>
+      <select id="inp-liga">
+        <option value="1">750 (18k) — fator 0.750</option>
+        <option value="0.5833">585 (14k) — fator 0.583</option>
+        <option value="0.375">375 (9k) — fator 0.375</option>
+        <option value="custom">Outro fator...</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="field" id="field-liga-custom" style="display:none;">
+    <label for="inp-liga-custom">Fator de liga personalizado (ex: 0.916 para 22k)</label>
+    <input type="number" id="inp-liga-custom" step="0.001" placeholder="0.000">
+  </div>
+
+  <!-- Diamantes -->
+
+  <div class="section-label">Diamantes</div>
+  <div id="diamond-list"></div>
+  <button class="btn btn-sm" onclick="addDiamond()" style="margin-top:4px;">+ Adicionar diamante</button>
+
+  <!-- ══ INSUMOS EXTRAS (substitui Pedras Coloridas) ══ -->
+
+  <div class="section-label">Insumos Extras</div>
+  <p style="font-size:11px; color:var(--text-muted); margin-bottom:10px; letter-spacing:0.04em;">
+    Pérolas, esmeraldas, rubis, etc. — Qtd × CT × dólar do dia × 1,2 × custo (US$) somado ao total.
+  </p>
+  <div id="insumo-list"></div>
+  <button class="btn btn-sm" onclick="addInsumo()" style="margin-top:4px;">+ Adicionar insumo</button>
+
+  <!-- Botões -->
+
+  <div class="btn-row">
+    <button class="btn btn-primary" onclick="calcular()">◆ Calcular</button>
+    <button class="btn" onclick="limparForm()">Limpar</button>
+  </div>
+
+  <!-- Resultado -->
+
+  <div id="result-box" class="result-box" style="display:none;">
+    <div id="result-lines"></div>
+    <div class="btn-row" style="margin-top:16px;">
+      <button class="btn btn-sm btn-primary" onclick="salvarPeca()">Salvar peça de referência</button>
+      <button class="btn btn-sm" onclick="imprimirOrcamento()">⎙ Salvar PDF / Imprimir</button>
+      <button class="btn btn-sm" onclick="copiarResultado()">Copiar resultado</button>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TAB 2 — PEÇAS SALVAS
+══════════════════════════════════════════════ -->
+
+<div id="tab-pecas" class="page">
+  <div class="section-label">Peças de Referência</div>
+  <p style="font-size:11px; color:var(--text-muted); margin-bottom:16px; letter-spacing:0.05em;">
+    Clique em uma peça para carregar na calculadora com os dados salvos.
+  </p>
+  <div id="pecas-list"></div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TAB 3 — COTAÇÕES
+══════════════════════════════════════════════ -->
+
+<div id="tab-cotacoes" class="page">
+  <div class="section-label">Histórico de Cotações</div>
+  <div id="cotacoes-list"></div>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TAB 4 — TABELA DIAMANTES
+══════════════════════════════════════════════ -->
+
+<div id="tab-tabela" class="page">
+  <div class="section-label">Tabela TAYU — 07/2026</div>
+  <p style="font-size:11px; color:var(--text-muted); margin-bottom:16px;">Valores em US$/CT. Conversão feita automaticamente pelo câmbio USD inserido nas cotações.</p>
+  <table class="ref-table">
+    <thead>
+      <tr>
+        <th>Faixa (pontos)</th>
+        <th>US$/CT</th>
+      </tr>
+    </thead>
+    <tbody id="tabela-body"></tbody>
+  </table>
+
+  <div class="section-label" style="margin-top:28px;">Categorias Especiais</div>
+  <table class="ref-table">
+    <thead><tr><th>Tipo</th><th>US$/CT</th></tr></thead>
+    <tbody>
+      <tr><td>TTLB (não comprar, só o que tiver)</td><td class="price">300</td></tr>
+      <tr><td>Brown</td><td class="price">130</td></tr>
+      <tr><td>Black</td><td class="price">90</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TAB 5 — FICHA (FOTO)
+══════════════════════════════════════════════ -->
+
+<div id="tab-ficha" class="page">
+
+  <div class="section-label">Leitura segura (Claude)</div>
+  <div class="ficha-apikey-box">
+    <p class="ficha-hint">A chave Anthropic fica somente nos secrets da Supabase Edge Function. O navegador chama o proxy seguro, sem salvar chave local.</p>
+    <div class="btn-row" style="margin-top:0;">
+      <button class="btn btn-sm btn-primary" onclick="testarChave()">Testar função segura</button>
+    </div>
+    <div id="api-key-status" class="ficha-status" aria-live="polite"></div>
+  </div>
+
+  <div class="section-label">Foto da Ficha</div>
+  <div id="ficha-dropzone" class="ficha-dropzone">
+    <p>Arraste a foto aqui, cole com <b>Ctrl+V</b>, ou:</p>
+    <label class="btn btn-sm btn-primary" style="cursor:pointer;">
+      Escolher / tirar foto
+      <input type="file" id="inp-ficha-foto" accept="image/*" capture="environment" multiple style="display:none;">
+    </label>
+    <div style="margin-top:10px;">
+      <a href="#" class="ficha-link-json" onclick="toggleColarJson(event)">colar JSON manualmente</a>
+    </div>
+    <div id="colar-json-box" style="display:none; margin-top:12px; text-align:left;">
+      <textarea id="inp-colar-json" placeholder="Cole aqui um objeto ou array no formato do contrato JSON..." rows="6"></textarea>
+      <div class="btn-row">
+        <button class="btn btn-sm btn-primary" onclick="processarJsonColado()">Usar este JSON</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="ficha-progresso" class="ficha-progresso" style="display:none;" aria-live="polite"></div>
+
+  <div class="section-label" id="ficha-revisao-label" style="display:none;">Revisão — confira antes de calcular</div>
+  <div id="ficha-revisao-list"></div>
+
+  <div class="btn-row" id="ficha-calc-row" style="display:none;">
+    <button class="btn btn-primary" id="btn-calcular-fichas" onclick="calcularFichas()" disabled>◆ Calcular</button>
+    <button class="btn" onclick="limparFichas()">Limpar tudo</button>
+  </div>
+
+  <div id="ficha-resultado-box" class="result-box" style="display:none;">
+    <div class="section-label" style="margin-top:0;">Resultado por Ficha</div>
+    <div class="table-scroll">
+      <table class="ref-table stack-mobile" id="ficha-resultado-table" style="min-width:520px;">
+        <thead><tr><th>REF</th><th>Qtde</th><th>Total lote</th><th>Valor unitário</th><th></th></tr></thead>
+        <tbody id="ficha-resultado-body"></tbody>
+      </table>
+    </div>
+    <div class="btn-row">
+      <button class="btn btn-sm" onclick="copiarResultadoFichas()">Copiar resultado</button>
+    </div>
+  </div>
+
+  <div class="ficha-contador" id="ficha-contador">fichas lidas hoje: 0</div>
+
+</div>
+
+<!-- ══════════════════════════════════════════════
+     TAB 6 — INSUMOS (CADASTRO)
+══════════════════════════════════════════════ -->
+
+<div id="tab-insumos" class="page">
+  <div class="section-label">Cadastro de Insumos</div>
+  <p style="font-size:11px; color:var(--text-muted); margin-bottom:16px; letter-spacing:0.05em;">
+    Preço em US$ por código de matéria-prima. Preenchido automaticamente ao ler uma ficha com item não cadastrado.
+  </p>
+
+  <div class="grid-4" style="align-items:end;">
+    <div class="field" style="margin-bottom:0;">
+      <label for="inp-ins-codigo">Código</label>
+      <input type="text" id="inp-ins-codigo" placeholder="ex: ESVDOCFA097">
+    </div>
+    <div class="field" style="margin-bottom:0;">
+      <label for="inp-ins-desc">Descrição</label>
+      <input type="text" id="inp-ins-desc" placeholder="ex: esmeralda verde octog.">
+    </div>
+    <div class="field" style="margin-bottom:0;">
+      <label for="inp-ins-usd">US$ / CT (ou / peça)</label>
+      <input type="number" id="inp-ins-usd" step="0.01" placeholder="0.00">
+    </div>
+    <div class="field" style="margin-bottom:0;">
+      <label for="inp-ins-porunidade">Cobrança</label>
+      <select id="inp-ins-porunidade">
+        <option value="0">Por CT</option>
+        <option value="1">Por peça (unidade)</option>
+      </select>
+    </div>
+  </div>
+  <div class="btn-row">
+    <button class="btn btn-sm btn-primary" onclick="salvarInsumoCadastro()">Salvar / atualizar</button>
+  </div>
+
+  <div class="section-label">Insumos Cadastrados</div>
+  <div class="table-scroll">
+    <table class="ref-table stack-mobile" style="min-width:560px;">
+      <thead><tr><th>Código</th><th>Descrição</th><th>US$</th><th>Cobrança</th><th>Atualizado</th><th></th></tr></thead>
+      <tbody id="insumos-cadastro-body"></tbody>
+    </table>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-sm" onclick="exportarInsumosJSON()">Exportar JSON</button>
+    <button class="btn btn-sm" onclick="exportarInsumosCSV()">Exportar CSV</button>
+    <label class="btn btn-sm" style="cursor:pointer;">
+      Importar JSON/CSV
+      <input type="file" id="inp-import-insumos" accept=".json,.csv" style="display:none;" onchange="importarInsumos(event)">
+    </label>
+  </div>
+</div>
+
+</div><!-- /container -->
+
+<div id="print-area"></div>
+<div id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+// ══════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════
+
+const DIAMOND_TABLE = [
+  { label: "até 0,8 pts (A 0,8)", min: 0, max: 0.8, usd: 400 },
+  { label: "0,9 a 1,9 pts", min: 0.9, max: 1.9, usd: 360 },
+  { label: "2,0 a 4,9 pts", min: 2.0, max: 4.9, usd: 390 },
+  { label: "5,0 a 7,8 pts", min: 5.0, max: 7.8, usd: 415 },
+  { label: "7,9 a 12,9 pts", min: 7.9, max: 12.9, usd: 400 },
+  { label: "13,0 a 17,0 pts", min: 13.0, max: 17.0, usd: 440 },
+  { label: "18,0 a 23,0 pts", min: 18.0, max: 23.0, usd: 560 },
+  { label: "24,0 a 27,0 pts", min: 24.0, max: 27.0, usd: 600 },
+  { label: "28,0 a 33,0 pts", min: 28.0, max: 33.0, usd: 770 },
+  { label: "34,0 a 38,0 pts", min: 34.0, max: 38.0, usd: 790 },
+  { label: "39,0 a 49,0 pts", min: 39.0, max: 49.0, usd: 820 },
+  { label: "50,0 a 59,0 pts", min: 50.0, max: 59.0, usd: 960 },
+  { label: "60,0 a 69,0 pts", min: 60.0, max: 69.0, usd: 1050 },
+  { label: "70,0 a 79,0 pts", min: 70.0, max: 79.0, usd: 1260 },
+  { label: "80,0 a 89,0 pts", min: 80.0, max: 89.0, usd: 1480 },
+  { label: "90,0 a 99,0 pts", min: 90.0, max: 99.0, usd: 1780 },
+  { label: "100,0 a 119,0 pts", min: 100.0, max: 119.0, usd: 2100 },
+  { label: "120+ pts", min: 120.0, max: 149.9, usd: 2400 },
+  { label: "150+ pts", min: 150.0, max: 199.9, usd: 3220 },
+  { label: "200+ pts", min: 200.0, max: 299.9, usd: 5000 },
+  { label: "300+ pts", min: 300.0, max: Infinity, usd: 10640 },
+];
+
+const SPECIAL_DIAMONDS = [
+  { label: "TTLB (não comprar, só o que tiver)", usd: 300 },
+  { label: "Brown", usd: 130 },
+  { label: "Black", usd: 90 },
+];
+
+// Multiplicador do ouro: peso × fino × liga × MULT_OURO
+const MULT_OURO = 1.34;
+// Fator dos insumos extras: qtd × ct × câmbio × FATOR_INSUMO × custo (US$)
+const FATOR_INSUMO = 1.20;
+
+// ── State (persistido no Supabase; cache em memória para a UI) ──
+let state = {
+  cotacoes: [],
+  pecas: [],
+};
+
+let insumosCache = {};
+let supabaseClient = null;
+let currentUser = null;
+let currentUserRole = 'viewer';
+let supabaseStatus = 'offline';
+
+let diamondCount = 0;
+let insumoCount = 0;
+
+const JO_CONFIG = window.JO_SUPABASE_CONFIG || {};
+const LOCAL_MIGRATION_KEY = 'jo_supabase_migration_done_v1';
+
+function supabaseConfigValida() {
+  return !!(
+    JO_CONFIG.SUPABASE_URL &&
+    JO_CONFIG.SUPABASE_ANON_KEY &&
+    !JO_CONFIG.SUPABASE_URL.includes('seu-projeto') &&
+    !JO_CONFIG.SUPABASE_ANON_KEY.includes('sua-chave')
+  );
+}
+
+function initSupabaseClient() {
+  if (!supabaseConfigValida()) {
+    setSupabaseStatus('Configure o config.js para conectar ao Supabase.', 'erro');
+    return false;
+  }
+  if (!window.supabase || !window.supabase.createClient) {
+    setSupabaseStatus('Biblioteca supabase-js não carregou. Verifique a conexão.', 'erro');
+    return false;
+  }
+  supabaseClient = window.supabase.createClient(JO_CONFIG.SUPABASE_URL, JO_CONFIG.SUPABASE_ANON_KEY);
+  return true;
+}
+
+function setSupabaseStatus(msg, tipo) {
+  supabaseStatus = tipo || 'info';
+  const el = document.getElementById('supabase-status');
+  if (!el) return;
+  el.textContent = msg;
+  el.className = 'supabase-status ' + supabaseStatus;
+}
+
+function renderAuthUI() {
+  const panel = document.getElementById('supabase-panel');
+  const form = document.getElementById('supabase-login-form');
+  const logged = document.getElementById('supabase-logged');
+  const userEl = document.getElementById('supabase-user');
+  const roleEl = document.getElementById('supabase-role');
+  if (!panel) return;
+  panel.style.display = 'block';
+  if (currentUser) {
+    form.style.display = 'none';
+    logged.style.display = 'flex';
+    userEl.textContent = currentUser.email || currentUser.id;
+    roleEl.textContent = currentUserRole === 'admin' ? 'admin' : 'leitura';
+  } else {
+    form.style.display = 'grid';
+    logged.style.display = 'none';
+  }
+  const migrarBtn = document.getElementById('btn-migrar-local');
+  if (migrarBtn) migrarBtn.disabled = !currentUser || localStorage.getItem(LOCAL_MIGRATION_KEY) === '1';
+}
+
+function exigirSupabase() {
+  if (!supabaseClient) throw new Error('Supabase não configurado. Preencha config.js.');
+  if (!currentUser) throw new Error('Faça login para acessar os dados do Supabase.');
+}
+
+function tratarErroSupabase(erro, contexto) {
+  const msg = erro && (erro.message || erro.error_description || String(erro));
+  console.error('[Supabase]', contexto, msg);
+  toast((contexto || 'Operação') + ': ' + (msg || 'falhou.'));
+}
+
+async function carregarPapelUsuario() {
+  currentUserRole = 'viewer';
+  if (!supabaseClient || !currentUser) return;
+  const { data, error } = await supabaseClient
+    .from('app_user_roles')
+    .select('role')
+    .eq('user_id', currentUser.id)
+    .maybeSingle();
+  if (!error && data && data.role) currentUserRole = data.role;
+}
+
+async function fazerLogin() {
+  if (!supabaseClient && !initSupabaseClient()) return;
+  const email = document.getElementById('inp-supabase-email').value.trim();
+  const password = document.getElementById('inp-supabase-password').value;
+  if (!email || !password) { toast('Informe email e senha.'); return; }
+  setSupabaseStatus('Entrando...', 'info');
+  const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+  if (error) { setSupabaseStatus('Falha no login.', 'erro'); tratarErroSupabase(error, 'Login'); return; }
+  currentUser = data.user;
+  await carregarPapelUsuario();
+  renderAuthUI();
+  await carregarDadosOperacionais();
+  setSupabaseStatus('Conectado ao Supabase.', 'ok');
+}
+
+async function criarContaSupabase() {
+  if (!supabaseClient && !initSupabaseClient()) return;
+  const email = document.getElementById('inp-supabase-email').value.trim();
+  const password = document.getElementById('inp-supabase-password').value;
+  if (!email || !password) { toast('Informe email e senha.'); return; }
+  setSupabaseStatus('Criando conta...', 'info');
+  const { data, error } = await supabaseClient.auth.signUp({ email, password });
+  if (error) { setSupabaseStatus('Falha ao criar conta.', 'erro'); tratarErroSupabase(error, 'Criar conta'); return; }
+  currentUser = data.session ? data.user : null;
+  if (currentUser) {
+    await carregarPapelUsuario();
+    renderAuthUI();
+    await carregarDadosOperacionais();
+    setSupabaseStatus('Conta criada e conectada.', 'ok');
+  } else {
+    renderAuthUI();
+    setSupabaseStatus('Conta criada. Confirme o email e depois entre com email e senha.', 'ok');
+  }
+}
+
+async function sairSupabase() {
+  if (!supabaseClient) return;
+  await supabaseClient.auth.signOut();
+  currentUser = null;
+  currentUserRole = 'viewer';
+  state = { cotacoes: [], pecas: [] };
+  insumosCache = {};
+  renderAuthUI();
+  atualizarDisplayCotacao();
+  renderPecas();
+  renderCotacoes();
+  renderInsumosCadastro();
+  setSupabaseStatus('Sessão encerrada.', 'info');
+}
+
+function cotacaoFromDb(row) {
+  return { id: row.id, data: row.data_referencia, fino: Number(row.fino), usd: Number(row.usd) };
+}
+
+function pecaFromDb(row) {
+  return {
+    id: row.id,
+    nome: row.nome,
+    peso: Number(row.peso || 0),
+    ligaFator: Number(row.liga_fator || 1),
+    qtdePecas: row.qtde_pecas,
+    custoLote: row.custo_lote === null ? undefined : Number(row.custo_lote),
+    custoUnitario: row.custo_unitario === null ? undefined : Number(row.custo_unitario),
+    fotoThumb: row.foto_thumb || null,
+    fonte: row.fonte || undefined,
+    criado: row.criado_label || new Date(row.created_at).toLocaleDateString('pt-BR'),
+    diamonds: (row.peca_diamantes || []).sort((a,b) => a.ordem - b.ordem).map(d => ({
+      qty: d.quantidade,
+      ct: Number(d.ct || 0),
+      usdPerCt: Number(d.usd_por_ct || 0),
+      label: d.label || '',
+      tableIndex: d.table_index || '0'
+    })),
+    insumos: (row.peca_insumos_extras || []).sort((a,b) => a.ordem - b.ordem).map(i => ({
+      nome: i.nome,
+      qty: Number(i.quantidade || 0),
+      ct: Number(i.ct || 0),
+      custoUsd: Number(i.custo_usd || 0)
+    }))
+  };
+}
+
+function insumoFromDb(row) {
+  return {
+    desc: row.descricao || '',
+    usdPorCt: Number(row.usd_por_ct || 0),
+    unid: row.unidade || (row.por_unidade ? 'UN' : 'CT'),
+    porUnidade: !!row.por_unidade,
+    atualizado: row.atualizado_label || new Date(row.updated_at).toLocaleDateString('pt-BR')
+  };
+}
+
+async function loadState() {
+  if (!supabaseClient || !currentUser) {
+    state = { cotacoes: [], pecas: [] };
+    return;
+  }
+  try {
+    const [{ data: cotacoes, error: cotacoesError }, { data: pecas, error: pecasError }] = await Promise.all([
+      supabaseClient.from('cotacoes').select('id,data_referencia,fino,usd,created_at').order('created_at', { ascending: false }),
+      supabaseClient
+        .from('pecas_referencia')
+        .select('*, peca_diamantes(*), peca_insumos_extras(*)')
+        .order('updated_at', { ascending: false })
+    ]);
+    if (cotacoesError) throw cotacoesError;
+    if (pecasError) throw pecasError;
+    state = {
+      cotacoes: (cotacoes || []).map(cotacaoFromDb),
+      pecas: (pecas || []).map(pecaFromDb)
+    };
+  } catch(e) {
+    state = { cotacoes: [], pecas: [] };
+    tratarErroSupabase(e, 'Carregar dados');
+  }
+}
+
+async function carregarInsumos() {
+  insumosCache = {};
+  if (!supabaseClient || !currentUser) return insumosCache;
+  const { data, error } = await supabaseClient.from('insumos').select('*').order('codigo', { ascending: true });
+  if (error) { tratarErroSupabase(error, 'Carregar insumos'); return insumosCache; }
+  (data || []).forEach(row => { insumosCache[row.codigo] = insumoFromDb(row); });
+  return insumosCache;
+}
+
+async function carregarDadosOperacionais() {
+  setSupabaseStatus(currentUser ? 'Carregando dados...' : 'Faça login para carregar os dados.', currentUser ? 'info' : 'erro');
+  await loadState();
+  await carregarInsumos();
+  atualizarDisplayCotacao();
+  renderTabela();
+  renderInsumosCadastro();
+  atualizarContadorFichasUI();
+  renderPecas();
+  renderCotacoes();
+  if (currentUser) setSupabaseStatus('Conectado ao Supabase.', 'ok');
+  const migrarBtn = document.getElementById('btn-migrar-local');
+  if (migrarBtn) migrarBtn.disabled = !currentUser || localStorage.getItem(LOCAL_MIGRATION_KEY) === '1';
+}
+
+async function registrarHistorico(tabela, registroId, acao, anteriores, novos) {
+  if (!supabaseClient || !currentUser) return;
+  const { error } = await supabaseClient.from('historico_alteracoes').insert({
+    tabela,
+    registro_id: registroId || null,
+    acao,
+    dados_anteriores: anteriores || null,
+    dados_novos: novos || null,
+    usuario_id: currentUser.id
+  });
+  if (error) console.warn('[Supabase] Histórico não registrado:', error.message);
+}
+
+async function salvarCotacaoRepositorio(cotacao) {
+  exigirSupabase();
+  const { data, error } = await supabaseClient
+    .from('cotacoes')
+    .insert({ data_referencia: cotacao.data, fino: cotacao.fino, usd: cotacao.usd })
+    .select('id,data_referencia,fino,usd,created_at')
+    .single();
+  if (error) throw error;
+  await registrarHistorico('cotacoes', data.id, 'insert', null, data);
+  return cotacaoFromDb(data);
+}
+
+async function excluirCotacaoRepositorio(id) {
+  exigirSupabase();
+  const { error } = await supabaseClient.from('cotacoes').delete().eq('id', id);
+  if (error) throw error;
+  await registrarHistorico('cotacoes', id, 'delete', null, null);
+}
+
+async function salvarPecaReferencia(peca) {
+  exigirSupabase();
+  const payload = {
+    nome: peca.nome,
+    peso: peca.peso || 0,
+    ligaFator: Number(peca.ligaFator || 1),
+    qtdePecas: peca.qtdePecas || null,
+    custoLote: peca.custoLote === undefined ? null : peca.custoLote,
+    custoUnitario: peca.custoUnitario === undefined ? null : peca.custoUnitario,
+    fotoThumb: peca.fotoThumb || null,
+    fonte: peca.fonte || null,
+    criado: peca.criado || new Date().toLocaleDateString('pt-BR'),
+    legacyId: Number.isFinite(Number(peca.id)) ? Number(peca.id) : null
+  };
+  const diamantes = (peca.diamonds || []).map(d => ({
+    qty: d.qty || 1,
+    ct: d.ct || 0,
+    usdPerCt: d.usdPerCt || 0,
+    label: d.label || '',
+    tableIndex: String(d.tableIndex || '0')
+  }));
+  const insumos = (peca.insumos || []).map(i => ({
+    nome: i.nome || 'Insumo',
+    qty: i.qty || 0,
+    ct: i.ct || 0,
+    custoUsd: i.custoUsd || 0
+  }));
+  const { data: pecaId, error } = await supabaseClient.rpc('salvar_peca_completa', {
+    p_peca: payload,
+    p_diamantes: diamantes,
+    p_insumos: insumos
+  });
+  if (error) throw error;
+  await registrarHistorico('pecas_referencia', pecaId, 'update', null, peca);
+  return pecaId;
+}
+
+async function excluirPecaRepositorio(id) {
+  exigirSupabase();
+  const { error } = await supabaseClient.from('pecas_referencia').delete().eq('id', id);
+  if (error) throw error;
+  await registrarHistorico('pecas_referencia', id, 'delete', null, null);
+}
+
+async function salvarInsumoRegistro(codigo, desc, usdPorCt, porUnidade) {
+  exigirSupabase();
+  const key = (codigo || '').toUpperCase();
+  const row = {
+    codigo: key,
+    descricao: desc || (insumosCache[key] ? insumosCache[key].desc : ''),
+    usd_por_ct: usdPorCt,
+    unidade: porUnidade ? 'UN' : 'CT',
+    por_unidade: !!porUnidade,
+    atualizado_label: new Date().toLocaleDateString('pt-BR')
+  };
+  const { data, error } = await supabaseClient
+    .from('insumos')
+    .upsert(row, { onConflict: 'codigo' })
+    .select('*')
+    .single();
+  if (error) throw error;
+  insumosCache[key] = insumoFromDb(data);
+  await registrarHistorico('insumos', data.id, 'update', null, data);
+}
+
+async function excluirInsumoRepositorio(codigo) {
+  exigirSupabase();
+  const { error } = await supabaseClient.from('insumos').delete().eq('codigo', codigo);
+  if (error) throw error;
+  delete insumosCache[codigo];
+}
+
+async function obterProximoNumeroFicha() {
+  exigirSupabase();
+  const hoje = new Date().toLocaleDateString('pt-BR');
+  const { data, error } = await supabaseClient.rpc('incrementar_fichas_contador', { p_data_referencia: hoje });
+  if (error) throw error;
+  return data;
+}
+
+function lerLocalJSON(chave, fallback) {
+  try { return JSON.parse(localStorage.getItem(chave) || JSON.stringify(fallback)); } catch(e) { return fallback; }
+}
+
+function dadosLocaisExistem() {
+  return !!(
+    localStorage.getItem('jo_calc_v3') ||
+    localStorage.getItem('jo_insumos_v1') ||
+    localStorage.getItem('jo_fichas_contador')
+  );
+}
+
+async function importarLocalStorageParaSupabase() {
+  if (!currentUser) { toast('Faça login antes de importar.'); return; }
+  if (!dadosLocaisExistem()) { toast('Não encontrei dados locais para importar.'); return; }
+  if (localStorage.getItem(LOCAL_MIGRATION_KEY) === '1' && !confirm('A migração já foi marcada como concluída neste navegador. Importar novamente mesmo assim?')) return;
+  if (!confirm('Importar dados locais para o Supabase? Os dados locais não serão apagados.')) return;
+
+  const localState = lerLocalJSON('jo_calc_v3', { cotacoes: [], pecas: [] });
+  const localInsumos = lerLocalJSON('jo_insumos_v1', {});
+  const localContador = lerLocalJSON('jo_fichas_contador', {});
+
+  try {
+    const cotacoes = Array.isArray(localState.cotacoes) ? [...localState.cotacoes].reverse() : [];
+    for (const c of cotacoes) {
+      const existe = state.cotacoes.some(x => x.data === c.data && Number(x.fino) === Number(c.fino) && Number(x.usd) === Number(c.usd || 5.40));
+      if (!existe && c.data && c.fino) {
+        const nova = await salvarCotacaoRepositorio({ data: c.data, fino: Number(c.fino), usd: Number(c.usd || 5.40) });
+        state.cotacoes.unshift(nova);
+      }
+    }
+    const pecas = Array.isArray(localState.pecas) ? [...localState.pecas].reverse() : [];
+    for (const p of pecas) {
+      if (p && p.nome) await salvarPecaReferencia(p);
+    }
+    for (const codigo of Object.keys(localInsumos)) {
+      const it = localInsumos[codigo];
+      await salvarInsumoRegistro(codigo, it.desc || '', Number(it.usdPorCt || 0), !!it.porUnidade);
+    }
+    if (localContador.data && localContador.count) {
+      await supabaseClient.from('fichas_contador').upsert({
+        data_referencia: localContador.data,
+        valor_atual: Number(localContador.count || 0),
+        updated_by: currentUser.id
+      }, { onConflict: 'data_referencia' });
+    }
+    localStorage.setItem(LOCAL_MIGRATION_KEY, '1');
+    await carregarDadosOperacionais();
+    await registrarHistorico('importacao_localstorage', null, 'import', null, { cotacoes: cotacoes.length, pecas: pecas.length, insumos: Object.keys(localInsumos).length });
+    toast('Migração concluída. Os dados locais foram preservados.');
+  } catch(e) {
+    tratarErroSupabase(e, 'Importar localStorage');
+  }
+}
+
+function exportarBackupJSON() {
+  const backup = {
+    geradoEm: new Date().toISOString(),
+    supabase: { state, insumos: insumosCache },
+    localStorage: {
+      jo_calc_v3: lerLocalJSON('jo_calc_v3', null),
+      jo_insumos_v1: lerLocalJSON('jo_insumos_v1', null),
+      jo_fichas_contador: lerLocalJSON('jo_fichas_contador', null),
+      jo_theme: localStorage.getItem('jo_theme') || null
+    }
+  };
+  baixarArquivo('backup-intelligent-calculator.json', JSON.stringify(backup, null, 2), 'application/json');
+}
+
+// ══════════════════════════════════════════════
+// TABS
+// ══════════════════════════════════════════════
+function showTab(name, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  if (el) el.classList.add('active');
+
+  if (name === 'pecas') renderPecas();
+  if (name === 'cotacoes') renderCotacoes();
+  if (name === 'insumos') renderInsumosCadastro();
+  if (name === 'ficha') {
+    renderFichaRevisao();
+    atualizarContadorFichasUI();
+  }
+}
+
+// ══════════════════════════════════════════════
+// COTAÇÃO
+// ══════════════════════════════════════════════
+function showCotacaoForm() {
+  const f = document.getElementById('cotacao-form');
+  const isHidden = f.style.display === 'none';
+  f.style.display = isHidden ? 'block' : 'none';
+
+  if (isHidden) {
+    if (!document.getElementById('inp-data-cot').value) {
+      const today = new Date();
+      document.getElementById('inp-data-cot').value =
+        String(today.getDate()).padStart(2,'0') + '/' +
+        String(today.getMonth()+1).padStart(2,'0') + '/' +
+        today.getFullYear();
+    }
+    const atual = getCotacaoAtual();
+    if (atual && !document.getElementById('inp-usd').value) {
+      document.getElementById('inp-usd').value = atual.usd || 5.40;
+    }
+    if (!document.getElementById('inp-usd').value) {
+      document.getElementById('inp-usd').value = 5.40;
+    }
+  }
+}
+
+async function salvarCotacao() {
+  const fino = parseFloat(document.getElementById('inp-fino').value);
+  const usd  = parseFloat(document.getElementById('inp-usd').value);
+  const data = document.getElementById('inp-data-cot').value.trim();
+
+  if (!fino || !data) { toast('Preencha o valor do ouro e a data.'); return; }
+  if (!usd || usd <= 0) { toast('Preencha a cotação do dólar.'); return; }
+
+  try {
+    const salva = await salvarCotacaoRepositorio({ data, fino, usd });
+    state.cotacoes.unshift(salva);
+    atualizarDisplayCotacao();
+    document.getElementById('cotacao-form').style.display = 'none';
+    document.getElementById('inp-fino').value = '';
+    document.getElementById('inp-data-cot').value = '';
+    toast('Cotação salva: ' + data + ' — R$' + fmt(fino) + '/g · US$ ' + fmt(usd));
+  } catch(e) {
+    tratarErroSupabase(e, 'Salvar cotação');
+  }
+}
+
+function getCotacaoAtual() {
+  return state.cotacoes.length ? state.cotacoes[0] : null;
+}
+
+function atualizarDisplayCotacao() {
+  const c = getCotacaoAtual();
+  if (c) {
+    document.getElementById('display-fino').innerHTML = fmt(c.fino) + '<small> R$/g</small>';
+    document.getElementById('display-usd').innerHTML  = fmt(c.usd)  + '<small> R$/US$</small>';
+    document.getElementById('display-data').textContent = c.data;
+  } else {
+    document.getElementById('display-fino').innerHTML = '—<small> R$/g</small>';
+    document.getElementById('display-usd').innerHTML  = '—<small> R$/US$</small>';
+    document.getElementById('display-data').textContent = '—';
+    showCotacaoForm();
+  }
+}
+
+// ══════════════════════════════════════════════
+// DIAMONDS
+// ══════════════════════════════════════════════
+document.getElementById('inp-liga').addEventListener('change', function() {
+  document.getElementById('field-liga-custom').style.display =
+    this.value === 'custom' ? 'block' : 'none';
+});
+
+function addDiamond(d) {
+  diamondCount++;
+  const id = 'diam_' + diamondCount;
+  const list = document.getElementById('diamond-list');
+
+  const row = document.createElement('div');
+  row.className = 'diamond-row';
+  row.id = id;
+
+  let opts = DIAMOND_TABLE.map((t,i) =>
+    `<option value="${i}" ${d && d.tableIndex==i?'selected':''}>${t.label}</option>`
+  ).join('');
+
+  let specialOpts = SPECIAL_DIAMONDS.map((t,i) =>
+    `<option value="s${i}" ${d && d.tableIndex=='s'+i?'selected':''}>${t.label}</option>`
+  ).join('');
+
+  row.innerHTML = `
+    <div class="field" style="margin:0">
+      <label for="${id}_qty">Qtd</label>
+      <input type="number" id="${id}_qty" class="d-qty" min="1" step="1" value="${d?d.qty:1}" style="width:100%">
+    </div>
+    <div class="field" style="margin:0">
+      <label for="${id}_ct">CT total</label>
+      <input type="number" id="${id}_ct" class="d-ct" step="0.001" placeholder="0.000" value="${d?d.ct:''}" style="width:100%">
+    </div>
+    <div class="field" style="margin:0; grid-column: 3">
+      <label for="${id}_table">Faixa</label>
+      <select id="${id}_table" class="d-table">
+        <optgroup label="— Tabela padrão —">${opts}</optgroup>
+        <optgroup label="— Especiais —">${specialOpts}</optgroup>
+      </select>
+    </div>
+    <div class="diamond-row-price d-price">—</div>
+    <button class="btn-remove" onclick="removeDiamond('${id}')">×</button>
+  `;
+
+  list.appendChild(row);
+  row.querySelectorAll('input,select').forEach(el => el.addEventListener('input', () => updateDiamondPrice(id)));
+  updateDiamondPrice(id);
+}
+
+function updateDiamondPrice(id) {
+  const row = document.getElementById(id);
+  if (!row) return;
+  const ct = parseFloat(row.querySelector('.d-ct').value) || 0;
+  const tval = row.querySelector('.d-table').value;
+  let usdPerCt = 0;
+  if (tval.startsWith('s')) {
+    usdPerCt = SPECIAL_DIAMONDS[parseInt(tval.slice(1))].usd;
+  } else {
+    usdPerCt = DIAMOND_TABLE[parseInt(tval)].usd;
+  }
+  const totalUsd = ct * usdPerCt;
+  row.querySelector('.d-price').textContent = ct > 0 ? 'US$ ' + fmt(totalUsd) : '—';
+}
+
+function removeDiamond(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+function getDiamonds() {
+  const rows = document.querySelectorAll('#diamond-list .diamond-row');
+  return Array.from(rows).map(row => {
+    const ct = parseFloat(row.querySelector('.d-ct').value) || 0;
+    const qty = parseInt(row.querySelector('.d-qty').value) || 1;
+    const tval = row.querySelector('.d-table').value;
+    let usdPerCt = 0, label = '';
+    if (tval.startsWith('s')) {
+      const idx = parseInt(tval.slice(1));
+      usdPerCt = SPECIAL_DIAMONDS[idx].usd;
+      label = SPECIAL_DIAMONDS[idx].label;
+    } else {
+      const idx = parseInt(tval);
+      usdPerCt = DIAMOND_TABLE[idx].usd;
+      label = DIAMOND_TABLE[idx].label;
+    }
+    return { qty, ct, usdPerCt, label, tableIndex: tval };
+  }).filter(d => d.ct > 0);
+}
+
+// ══════════════════════════════════════════════
+// INSUMOS EXTRAS
+// ══════════════════════════════════════════════
+function addInsumo(ins) {
+  insumoCount++;
+  const id = 'insumo_' + insumoCount;
+  const list = document.getElementById('insumo-list');
+
+  const row = document.createElement('div');
+  row.className = 'insumo-row';
+  row.id = id;
+
+  row.innerHTML = `
+    <div class="field" style="margin:0">
+      <label for="${id}_nome">Nome do insumo</label>
+      <input type="text" id="${id}_nome" class="ins-nome" placeholder="ex: Pérola, Esmeralda" value="${ins ? ins.nome : ''}" style="width:100%">
+    </div>
+    <div class="field" style="margin:0">
+      <label for="${id}_qty">Qtd / unid</label>
+      <input type="number" id="${id}_qty" class="ins-qty" min="0" step="0.001" placeholder="0" value="${ins ? ins.qty : ''}" style="width:100%">
+    </div>
+    <div class="field" style="margin:0">
+      <label for="${id}_ct">CT (se aplicável)</label>
+      <input type="number" id="${id}_ct" class="ins-ct" min="0" step="0.001" placeholder="0.000" value="${ins ? ins.ct : ''}" style="width:100%">
+    </div>
+    <div class="field" style="margin:0">
+      <label for="${id}_usd">Custo (US$)</label>
+      <input type="number" id="${id}_usd" class="ins-usd" min="0" step="0.01" placeholder="0.00" value="${ins ? ins.custoUsd : ''}" style="width:100%">
+    </div>
+    <div class="insumo-row-price ins-price">—</div>
+    <button class="btn-remove" onclick="removeInsumo('${id}')">×</button>
+  `;
+
+  list.appendChild(row);
+  row.querySelectorAll('input').forEach(el => el.addEventListener('input', () => updateInsumoPrice(id)));
+  updateInsumoPrice(id);
+}
+
+function updateInsumoPrice(id) {
+  const row = document.getElementById(id);
+  if (!row) return;
+  const ct = parseFloat(row.querySelector('.ins-ct').value) || 0;
+  const qty = parseFloat(row.querySelector('.ins-qty').value) || 1;
+  const custo = parseFloat(row.querySelector('.ins-usd').value) || 0;
+  const cot = getCotacaoAtual();
+  const cambio = cot ? (cot.usd || 5.40) : 5.40;
+  const vBRL = qty * ct * cambio * FATOR_INSUMO * custo;
+  row.querySelector('.ins-price').textContent = ct > 0 ? 'R$ ' + fmt(vBRL) : '—';
+}
+
+function removeInsumo(id) {
+  const el = document.getElementById(id);
+  if (el) el.remove();
+}
+
+function getInsumos() {
+  const rows = document.querySelectorAll('#insumo-list .insumo-row');
+  return Array.from(rows).map(row => {
+    const nome     = row.querySelector('.ins-nome').value.trim() || 'Insumo';
+    const qty      = parseFloat(row.querySelector('.ins-qty').value) || 0;
+    const ct       = parseFloat(row.querySelector('.ins-ct').value) || 0;
+    const custoUsd = parseFloat(row.querySelector('.ins-usd').value) || 0;
+    return { nome, qty, ct, custoUsd };
+  }).filter(i => i.ct > 0);
+}
+
+// ══════════════════════════════════════════════
+// CALCULAR
+// ══════════════════════════════════════════════
+function calcular() {
+  const cotacao = getCotacaoAtual();
+  if (!cotacao) { toast('Cadastre a cotação do ouro primeiro.'); showCotacaoForm(); return; }
+
+  const peso = parseFloat(document.getElementById('inp-peso').value);
+  if (!peso || peso <= 0) { toast('Informe o peso da peça.'); return; }
+
+  let ligaFator = document.getElementById('inp-liga').value;
+  if (ligaFator === 'custom') {
+    ligaFator = parseFloat(document.getElementById('inp-liga-custom').value);
+    if (!ligaFator) { toast('Informe o fator de liga.'); return; }
+  } else {
+    ligaFator = parseFloat(ligaFator);
+  }
+
+  const MULT = MULT_OURO;
+  const cambioUSD = cotacao.usd || 5.40;
+  const valorOuro = peso * cotacao.fino * ligaFator * MULT;
+
+  // Diamantes
+  const diamonds = getDiamonds();
+  let valorDiamantesUSD = 0;
+  let valorDiamantesRBL = 0;
+  const diamLines = [];
+
+  diamonds.forEach(d => {
+    const vUSD = d.ct * d.usdPerCt;
+    const vBRL = vUSD * cambioUSD;
+    valorDiamantesUSD += vUSD;
+    valorDiamantesRBL += vBRL;
+    diamLines.push({
+      label: `${d.label} × ${d.ct} CT`,
+      val: 'US$ ' + fmt(vUSD) + '  →  R$ ' + fmt(vBRL)
+    });
+  });
+
+  // Insumos extras — CT × dólar do dia × 1,2
+  const insumos = getInsumos();
+  let valorInsumosRBL = 0;
+  const insumoLines = [];
+
+  insumos.forEach(ins => {
+    const q = ins.qty > 0 ? ins.qty : 1;
+    const vBRL = q * ins.ct * cambioUSD * FATOR_INSUMO * ins.custoUsd;
+    valorInsumosRBL += vBRL;
+    insumoLines.push({
+      label: `${ins.nome} — ${q} un × ${ins.ct} CT × R$${fmt(cambioUSD)} × 1,2 × US$${fmt(ins.custoUsd)}`,
+      val: 'R$ ' + fmt(vBRL)
+    });
+  });
+
+  const totalGeral = valorOuro + valorDiamantesRBL + valorInsumosRBL;
+
+  // Montar linhas do resultado
+  let lines = [];
+
+  // Ouro
+  lines.push({
+    label: `Ouro: ${peso}g × R$${fmt(cotacao.fino)}/g × fator ${ligaFator} × 1,34`,
+    val: 'R$ ' + fmt(valorOuro)
+  });
+
+  // Diamantes
+  if (diamLines.length) {
+    lines.push({ label: '— Diamantes (câmbio R$' + fmt(cambioUSD) + '/US$) —', val: '' });
+    diamLines.forEach(l => lines.push(l));
+    lines.push({
+      label: 'Subtotal diamantes',
+      val: 'US$ ' + fmt(valorDiamantesUSD) + '  →  R$ ' + fmt(valorDiamantesRBL)
+    });
+  }
+
+  // Insumos extras
+  if (insumoLines.length) {
+    lines.push({ label: '— Insumos Extras (qtd × CT × câmbio R$' + fmt(cambioUSD) + '/US$ × 1,2 × custo US$) —', val: '' });
+    insumoLines.forEach(l => lines.push(l));
+    lines.push({
+      label: 'Subtotal insumos extras',
+      val: 'R$ ' + fmt(valorInsumosRBL)
+    });
+  }
+
+  lines.push({ label: '', val: '' });
+
+  lines.push({
+    label: 'TOTAL GERAL',
+    val: 'R$ ' + fmt(totalGeral),
+    total: true
+  });
+
+  renderResult(lines);
+  document.getElementById('result-box').style.display = 'block';
+  document.getElementById('result-box').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+  window._lastCalc = { cotacao, peso, ligaFator, diamonds, insumos, valorOuro, valorDiamantesUSD, valorDiamantesRBL, valorInsumosRBL, totalGeral };
+}
+
+function renderResult(lines) {
+  const container = document.getElementById('result-lines');
+  container.innerHTML = '';
+  lines.forEach(l => {
+    if (!l.label && !l.val) {
+      container.innerHTML += '<div style="height:6px"></div>';
+      return;
+    }
+    const div = document.createElement('div');
+    div.className = 'result-line' + (l.total ? ' total' : '');
+    div.innerHTML = `<span>${l.label}</span><span class="val">${l.val}</span>`;
+    container.appendChild(div);
+  });
+}
+
+function limparForm() {
+  document.getElementById('inp-nome').value = '';
+  document.getElementById('inp-peso').value = '';
+  document.getElementById('inp-liga').value = '1';
+  document.getElementById('field-liga-custom').style.display = 'none';
+  document.getElementById('diamond-list').innerHTML = '';
+  document.getElementById('insumo-list').innerHTML = '';
+  document.getElementById('result-box').style.display = 'none';
+  diamondCount = 0;
+  insumoCount = 0;
+}
+
+// ══════════════════════════════════════════════
+// SALVAR PEÇA
+// ══════════════════════════════════════════════
+async function salvarPeca() {
+  const nome = document.getElementById('inp-nome').value.trim() || ('Peça ' + (state.pecas.length + 1));
+  const peso = parseFloat(document.getElementById('inp-peso').value) || 0;
+  let ligaFator = document.getElementById('inp-liga').value;
+  if (ligaFator === 'custom') ligaFator = document.getElementById('inp-liga-custom').value;
+
+  const diamonds = getDiamonds();
+  const insumos  = getInsumos();
+
+  const peca = {
+    id: Date.now(),
+    nome,
+    peso,
+    ligaFator,
+    diamonds,
+    insumos,
+    criado: new Date().toLocaleDateString('pt-BR'),
+  };
+
+  try {
+    const idx = state.pecas.findIndex(p => p.nome === nome);
+    if (idx >= 0) peca.id = state.pecas[idx].id;
+    peca.id = await salvarPecaReferencia(peca);
+    if (idx >= 0) {
+      state.pecas[idx] = peca;
+      toast('Peça "' + nome + '" atualizada.');
+    } else {
+      state.pecas.unshift(peca);
+      toast('Peça "' + nome + '" salva como referência.');
+    }
+  } catch(e) {
+    tratarErroSupabase(e, 'Salvar peça');
+  }
+}
+
+function carregarPeca(id) {
+  const p = state.pecas.find(x => String(x.id) === String(id));
+  if (!p) return;
+
+  document.getElementById('inp-nome').value = p.nome;
+  document.getElementById('inp-peso').value = p.peso;
+
+  const ligaSelect = document.getElementById('inp-liga');
+  const knownValues = ['1', '0.5833', '0.375'];
+  if (knownValues.includes(String(p.ligaFator))) {
+    ligaSelect.value = p.ligaFator;
+    document.getElementById('field-liga-custom').style.display = 'none';
+  } else {
+    ligaSelect.value = 'custom';
+    document.getElementById('inp-liga-custom').value = p.ligaFator;
+    document.getElementById('field-liga-custom').style.display = 'block';
+  }
+
+  document.getElementById('diamond-list').innerHTML = '';
+  diamondCount = 0;
+  (p.diamonds || []).forEach(d => addDiamond(d));
+
+  document.getElementById('insumo-list').innerHTML = '';
+  insumoCount = 0;
+  (p.insumos || []).forEach(ins => addInsumo(ins));
+
+  document.getElementById('result-box').style.display = 'none';
+
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-calc').classList.add('active');
+  document.querySelector('.tab').classList.add('active');
+
+  toast('Peça "' + p.nome + '" carregada.');
+}
+
+async function excluirPeca(id) {
+  if (!confirm('Excluir esta peça salva?')) return;
+  try {
+    await excluirPecaRepositorio(id);
+    state.pecas = state.pecas.filter(p => String(p.id) !== String(id));
+    renderPecas();
+    toast('Peça excluída.');
+  } catch(e) {
+    tratarErroSupabase(e, 'Excluir peça');
+  }
+}
+
+function renderPecas() {
+  const el = document.getElementById('pecas-list');
+  if (!state.pecas.length) {
+    el.innerHTML = '<div class="empty">Nenhuma peça salva ainda.<br>Calcule e salve uma peça na aba Calculadora.</div>';
+    return;
+  }
+
+  el.innerHTML = state.pecas.map(p => {
+    return `
+    <div class="piece-card" data-id="${escapeAttr(String(p.id))}" data-action="carregar">
+      <div>
+        <div class="piece-name">${escapeHtml(p.nome)}</div>
+        <div class="piece-meta">
+          ${p.peso}g · ${getLigaLabel(p.ligaFator)}
+          ${p.diamonds && p.diamonds.length ? ` · ${p.diamonds.length} diamante(s)` : ''}
+          ${p.insumos && p.insumos.length ? ` · ${p.insumos.length} insumo(s)` : ''}
+          <span style="margin-left:8px; color:var(--text-muted)">salvo em ${p.criado}</span>
+        </div>
+      </div>
+      <div class="piece-actions">
+        <button class="btn btn-sm" data-action="carregar">Carregar</button>
+        <button class="btn btn-sm" style="color:var(--red)" data-action="excluir">×</button>
+      </div>
+    </div>
+  `;
+  }).join('');
+}
+
+function onPecasListClick(e) {
+  const card = e.target.closest('.piece-card[data-id]');
+  if (!card) return;
+  const action = e.target.closest('[data-action]').dataset.action;
+  const id = card.dataset.id;
+  if (action === 'excluir') excluirPeca(id);
+  else carregarPeca(id);
+}
+document.getElementById('pecas-list').addEventListener('click', onPecasListClick);
+
+function getLigaLabel(v) {
+  const map = { '1': '18k (750)', '0.5833': '14k (585)', '0.375': '9k (375)' };
+  return map[String(v)] || ('fator ' + v);
+}
+
+// ══════════════════════════════════════════════
+// COTAÇÕES HISTORY
+// ══════════════════════════════════════════════
+function renderCotacoes() {
+  const el = document.getElementById('cotacoes-list');
+  if (!state.cotacoes.length) {
+    el.innerHTML = '<div class="empty">Nenhuma cotação registrada.</div>';
+    return;
+  }
+
+  el.innerHTML = `
+    <div class="table-scroll">
+    <table class="hist-table" style="min-width:520px;">
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Fino do Ouro</th>
+          <th>Dólar (R$/US$)</th>
+          <th>Multiplicador</th>
+          <th>Fino × 1,34</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        ${state.cotacoes.map((c, i) => `
+          <tr>
+            <td class="date-col">${c.data}</td>
+            <td class="val-col">R$ ${fmt(c.fino)}/g</td>
+            <td class="val-col">R$ ${fmt(c.usd || 5.40)}</td>
+            <td style="color:var(--text-muted)">1,34</td>
+            <td class="val-col">R$ ${fmt(c.fino * MULT_OURO)}/g</td>
+            <td>
+              ${i === 0 ? '<span class="badge">Atual</span>' : ''}
+              <button class="btn btn-sm" style="color:var(--red); margin-left:6px" onclick="excluirCotacao(${i})">×</button>
+            </td>
+          </tr>
+        `).join('')}
+      </tbody>
+    </table>
+    </div>
+  `;
+}
+
+async function excluirCotacao(i) {
+  const cotacao = state.cotacoes[i];
+  if (!cotacao || !confirm('Excluir esta cotação?')) return;
+  try {
+    await excluirCotacaoRepositorio(cotacao.id);
+    state.cotacoes.splice(i, 1);
+    atualizarDisplayCotacao();
+    renderCotacoes();
+    toast('Cotação removida.');
+  } catch(e) {
+    tratarErroSupabase(e, 'Excluir cotação');
+  }
+}
+
+// ══════════════════════════════════════════════
+// TABELA DIAMANTES
+// ══════════════════════════════════════════════
+function renderTabela() {
+  const tbody = document.getElementById('tabela-body');
+  tbody.innerHTML = DIAMOND_TABLE.map(t => `
+    <tr>
+      <td>${t.label}</td>
+      <td class="price">${t.usd}</td>
+    </tr>
+  `).join('');
+}
+
+// ══════════════════════════════════════════════
+// UTILS
+// ══════════════════════════════════════════════
+function fmt(n) {
+  return Number(n).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+function copiarResultado() {
+  const lines = document.querySelectorAll('#result-lines .result-line');
+  let text = '';
+  lines.forEach(l => {
+    const spans = l.querySelectorAll('span');
+    text += (spans[0]?.textContent || '') + '\t' + (spans[1]?.textContent || '') + '\n';
+  });
+  navigator.clipboard.writeText(text).then(() => toast('Resultado copiado.'));
+}
+
+// ══════════════════════════════════════════════
+// ETAPA 1 — FICHA (FOTO) → VALOR UNITÁRIO
+// ══════════════════════════════════════════════
+
+const PROMPT_EXTRACAO = `Você lê fotos de fichas de ordem de produção de joalheria e devolve SOMENTE JSON válido — sem crases, sem comentários, sem texto antes ou depois.
+
+Campos:
+- "ref": código destacado em amarelo no topo (padrão: 2 letras + 4 dígitos + 2 letras, ex: CR5918BE).
+- "descricao": descrição da peça logo abaixo da ref.
+- "qtdePecas": inteiro da caixa "Qtde" do cabeçalho, destacada em verde.
+- "cliente", "dataEntrega": como impressos.
+- "pesoManuscrito", "auManuscrito": números escritos à caneta (Peso / AU / AV). Se não houver, null.
+- "composicao": TODAS as linhas da tabela inferior, cada uma com "codigo" (coluna Mat.Prima), "descricao", "qtde" (coluna Qtde.), "unid" (GR, CT, UN...) e "cons" (coluna Cons.).
+- "confianca": {"ref":"alta|media|baixa","qtdePecas":"...","composicao":"..."}
+- "observacoes": qualquer coisa duvidosa (número coberto pelo marcador, rasura, linha cortada na foto).
+
+Regras rígidas:
+1. Copie o código da matéria-prima EXATAMENTE como impresso: vírgulas, pontos e zeros à esquerda mudam o preço. "DIBCREAB00,7P" não é "DIBCREAB007P" nem "DIBCREAB07,0P". Código parcialmente coberto pelo marca-texto: marque confiança baixa em vez de adivinhar.
+2. Decimais com ponto (0,660 vira 0.660).
+3. Nunca invente número. Ilegível = null.
+4. Inclua também as linhas com quantidade zero ou em branco.
+5. O marca-texto colorido indica onde olhar, não altera o valor: leia o número por baixo dele.`;
+
+let fichasFila = [];
+let fichaSeq = 0;
+
+// ── Anthropic via Supabase Edge Function ──
+function getApiKey() {
+  return currentUser ? 'edge-function' : '';
+}
+function setApiKey(k) {
+  return k;
+}
+function apagarChave() {
+  const st = document.getElementById('api-key-status');
+  st.textContent = 'A chave fica somente no secret ANTHROPIC_API_KEY da Edge Function.';
+  st.className = 'ficha-status';
+  toast('Nada foi salvo no navegador.');
+}
+
+async function mensagemErroApi(resp) {
+  let body = null;
+  try { body = await resp.json(); } catch(e) {}
+  const tipo = body && body.error && body.error.type;
+  const msg = (body && body.error && body.error.message) || '';
+  if (resp.status === 401 || tipo === 'authentication_error') return 'Chave inválida ou revogada — confira em console.anthropic.com';
+  if (msg.toLowerCase().includes('credit')) return 'Sem crédito na conta da API — veja console.anthropic.com';
+  if (resp.status === 400) {
+    if (msg) return 'Erro 400 da API: ' + msg;
+    return 'Imagem grande demais ou corrompida → tire a foto de novo.';
+  }
+  if (resp.status === 429) return 'Muitas leituras seguidas, aguarde alguns segundos.';
+  if (resp.status === 529 || resp.status === 500) return 'API instável no momento.';
+  return 'Erro ' + resp.status + (msg ? (': ' + msg) : '');
+}
+
+async function testarChave() {
+  const st = document.getElementById('api-key-status');
+  if (!supabaseClient || !currentUser) { st.textContent = 'Faça login no Supabase primeiro.'; st.className = 'ficha-status erro'; return; }
+  st.textContent = 'Testando função segura...';
+  st.className = 'ficha-status';
+  try {
+    const { data, error } = await supabaseClient.functions.invoke('anthropic-proxy', {
+      body: { model: 'claude-sonnet-5', max_tokens: 8, messages: [{ role: 'user', content: 'oi' }] }
+    });
+    if (error || (data && data.error)) throw new Error((data && data.error) || error.message);
+    st.textContent = 'ok — Edge Function respondeu sem expor a chave.';
+    st.className = 'ficha-status ok';
+  } catch (e) {
+    st.textContent = e.message || 'Falha ao chamar a Edge Function.';
+    st.className = 'ficha-status erro';
+  }
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function chamarApiComRetry(body, tentativa) {
+  tentativa = tentativa || 0;
+  const key = getApiKey();
+  if (!key || !supabaseClient || !currentUser) throw new Error('Faça login no Supabase antes de ler fichas.');
+  const { data, error } = await supabaseClient.functions.invoke('anthropic-proxy', { body });
+  const status = data && data.status;
+  if ((status === 429 || (error && error.status === 429)) && tentativa < 3) {
+    await sleep(1000 * Math.pow(2, tentativa));
+    return chamarApiComRetry(body, tentativa + 1);
+  }
+  if (error || (data && data.error)) throw new Error((data && data.error) || error.message || 'Falha na Edge Function.');
+  return { json: async () => data };
+}
+
+function limparCercas(texto) {
+  return texto.replace(/```json/gi, '').replace(/```/g, '').trim();
+}
+
+// ── Preparo da imagem (redimensiona + preserva orientação EXIF) ──
+function canvasParaBase64(bitmap, w, h, quality) {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(w));
+  canvas.height = Math.max(1, Math.round(h));
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', quality);
+}
+
+async function carregarBitmap(file) {
+  try {
+    return await createImageBitmap(file, { imageOrientation: 'from-image' });
+  } catch (e) {
+    return await new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = URL.createObjectURL(file);
+    });
+  }
+}
+
+const MAX_UPLOAD_BYTES = 400 * 1024; // limite de upload por foto: 400 KB
+
+function tamanhoBase64Bytes(dataUrl) {
+  const base64 = dataUrl.split(',')[1] || '';
+  return Math.ceil(base64.length * 3 / 4);
+}
+
+// Tenta 1568px/qualidade alta primeiro (comportamento padrão); só reduz mais
+// se o resultado ainda passar de 400 KB.
+function comprimirParaLimite(bitmap, maiorLadoOriginal, maxBytes) {
+  const ladosTentativa = [1568, 1280, 1024, 800, 640];
+  const qualidadesTentativa = [0.85, 0.7, 0.55, 0.4];
+  let melhor = null;
+  for (const lado of ladosTentativa) {
+    const escala = maiorLadoOriginal > lado ? lado / maiorLadoOriginal : 1;
+    for (const q of qualidadesTentativa) {
+      const dataUrl = canvasParaBase64(bitmap, bitmap.width * escala, bitmap.height * escala, q);
+      melhor = dataUrl;
+      if (tamanhoBase64Bytes(dataUrl) <= maxBytes) return dataUrl;
+    }
+  }
+  return melhor; // não conseguiu ficar sob o limite; usa a menor tentativa
+}
+
+async function prepararImagem(file) {
+  const bitmap = await carregarBitmap(file);
+  const w = bitmap.width, h = bitmap.height;
+  const maiorLado = Math.max(w, h);
+  const dataUrl = comprimirParaLimite(bitmap, maiorLado, MAX_UPLOAD_BYTES);
+  if (tamanhoBase64Bytes(dataUrl) > MAX_UPLOAD_BYTES) {
+    throw new Error('Imagem acima de 400 KB depois da compressão. Tire a foto de novo mais perto ou com menos resolução.');
+  }
+  const escalaThumb = maiorLado > 320 ? 320 / maiorLado : 1;
+  const thumb = canvasParaBase64(bitmap, w * escalaThumb, h * escalaThumb, 0.75);
+  return { base64: dataUrl.split(',')[1], mediaType: 'image/jpeg', thumb };
+}
+
+// ── Função isolada da Etapa 1: única que toca File/base64/Image ──
+// Todas as demais funções do app trabalham apenas com o JSON devolvido aqui.
+async function extrairDaImagem(file) {
+  const { base64, mediaType, thumb } = await prepararImagem(file);
+  const body = {
+    model: 'claude-sonnet-5',
+    max_tokens: 2000,
+    system: PROMPT_EXTRACAO,
+    messages: [
+      { role: 'user', content: [
+        { type: 'image', source: { type: 'base64', media_type: mediaType, data: base64 } },
+        { type: 'text', text: 'Extraia os dados desta ficha.' }
+      ]}
+    ]
+  };
+  const resp = await chamarApiComRetry(body);
+  const data = await resp.json();
+  const texto = data.content.map(b => b.type === 'text' ? b.text : '').join('');
+  let ficha;
+  try {
+    ficha = JSON.parse(limparCercas(texto));
+  } catch (e) {
+    throw new Error('Resposta da API não é um JSON válido. Tente reler a foto.');
+  }
+  return { ficha, thumb };
+}
+
+function validarFicha(ficha) {
+  if (!ficha || typeof ficha !== 'object') throw new Error('JSON inválido.');
+  if (!Array.isArray(ficha.composicao)) ficha.composicao = [];
+  if (!ficha.confianca) ficha.confianca = {};
+  ficha.ref = ficha.ref || '';
+  ficha.qtdePecas = ficha.qtdePecas || null;
+  ficha.composicao.forEach(l => {
+    if (l.qtde === undefined) l.qtde = null;
+    if (l.cons === undefined) l.cons = null;
+  });
+}
+
+// ── Fila de fotos ──
+document.getElementById('inp-ficha-foto').addEventListener('change', function(e) {
+  handleNovosArquivos(Array.from(e.target.files));
+  e.target.value = '';
+});
+
+const _fichaDropzone = document.getElementById('ficha-dropzone');
+_fichaDropzone.addEventListener('dragover', e => { e.preventDefault(); _fichaDropzone.classList.add('dragover'); });
+_fichaDropzone.addEventListener('dragleave', () => _fichaDropzone.classList.remove('dragover'));
+_fichaDropzone.addEventListener('drop', e => {
+  e.preventDefault();
+  _fichaDropzone.classList.remove('dragover');
+  const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+  if (files.length) handleNovosArquivos(files);
+});
+
+document.addEventListener('paste', e => {
+  const tabFicha = document.getElementById('tab-ficha');
+  if (!tabFicha || !tabFicha.classList.contains('active')) return;
+  const items = Array.from(e.clipboardData.items || []).filter(i => i.type.startsWith('image/'));
+  if (!items.length) return;
+  const files = items.map(i => i.getAsFile()).filter(Boolean);
+  if (files.length) handleNovosArquivos(files);
+});
+
+async function handleNovosArquivos(files) {
+  if (!files.length) return;
+  if (!getApiKey()) { toast('Faça login e teste a função segura primeiro.'); return; }
+
+  const inicioIdx = fichasFila.length;
+  files.forEach(file => {
+    fichaSeq++;
+    fichasFila.push({ id: fichaSeq, file, thumb: null, status: 'lendo', ficha: null, erro: null, confirmado: false });
+  });
+  renderFichaRevisao();
+  atualizarProgresso();
+
+  for (let i = inicioIdx; i < fichasFila.length; i++) {
+    await processarFicha(fichasFila[i]);
+    renderFichaRevisao();
+    atualizarProgresso();
+  }
+  atualizarProgresso();
+}
+
+function atualizarProgresso() {
+  const el = document.getElementById('ficha-progresso');
+  const total = fichasFila.length;
+  const pendentes = fichasFila.filter(f => f.status === 'lendo').length;
+  if (!pendentes) { el.style.display = 'none'; return; }
+  const lidas = total - pendentes;
+  el.style.display = 'block';
+  el.textContent = `lendo ${lidas + 1} de ${total}…`;
+}
+
+async function processarFicha(item) {
+  item.status = 'lendo';
+  item.erro = null;
+  try {
+    const { ficha, thumb } = await extrairDaImagem(item.file);
+    validarFicha(ficha);
+    item.thumb = thumb;
+    item.ficha = ficha;
+    item.status = 'ok';
+    item.confirmado = false;
+    item.resolvido = {};
+    await incrementarContadorFichas();
+  } catch (e) {
+    item.status = 'erro';
+    item.erro = e.message || String(e);
+  }
+}
+
+async function relerFicha(id) {
+  const item = fichasFila.find(f => f.id === id);
+  if (!item || !item.file) return;
+  item.status = 'lendo';
+  renderFichaRevisao();
+  await processarFicha(item);
+  renderFichaRevisao();
+}
+
+// ── Fallback: colar JSON manualmente ──
+function toggleColarJson(e) {
+  e.preventDefault();
+  const box = document.getElementById('colar-json-box');
+  box.style.display = box.style.display === 'none' ? 'block' : 'none';
+}
+
+function processarJsonColado() {
+  const raw = document.getElementById('inp-colar-json').value;
+  if (!raw.trim()) { toast('Cole um JSON primeiro.'); return; }
+  let parsed;
+  try {
+    parsed = JSON.parse(limparCercas(raw));
+  } catch (e) {
+    toast('JSON inválido: ' + e.message);
+    return;
+  }
+  const lista = Array.isArray(parsed) ? parsed : [parsed];
+  lista.forEach(ficha => {
+    try {
+      validarFicha(ficha);
+      fichaSeq++;
+      fichasFila.push({ id: fichaSeq, file: null, thumb: null, status: 'ok', ficha, erro: null, confirmado: false });
+      incrementarContadorFichas();
+    } catch(e) { /* ignora item inválido */ }
+  });
+  document.getElementById('inp-colar-json').value = '';
+  document.getElementById('colar-json-box').style.display = 'none';
+  renderFichaRevisao();
+  toast(lista.length + ' ficha(s) carregada(s) do JSON.');
+}
+
+// ── Classificação da linha da composição ──
+function classificarLinha(linha) {
+  const codigo = (linha.codigo || '').toUpperCase();
+  if (codigo.startsWith('DIBCREAB')) return 'diamante';
+  if (codigo.startsWith('DI')) return 'diamante_especial';
+  if ((linha.unid || '').toUpperCase() === 'GR') return 'ouro';
+  return 'insumo';
+}
+
+function decodificarPontosDiamante(codigo) {
+  const m = /^DIBCREAB(\d+(?:[.,]\d+)?)P/i.exec(codigo || '');
+  if (!m) return null;
+  return parseFloat(m[1].replace(',', '.'));
+}
+
+function faixaPorPontos(pontos) {
+  let candidata = null;
+  for (const f of DIAMOND_TABLE) {
+    if (pontos >= f.min && (candidata === null || f.min > candidata.min)) candidata = f;
+  }
+  return candidata;
+}
+
+function detectarLigaFator(composicao) {
+  const texto = composicao.map(l => (l.codigo||'') + ' ' + (l.descricao||'')).join(' ').toUpperCase();
+  if (texto.includes('14K') || texto.includes(' 585')) return 0.5833;
+  if (texto.includes('9K') || texto.includes(' 375')) return 0.375;
+  return 1;
+}
+
+// ── Cadastro de insumos (cache em memória carregado do Supabase) ──
+function loadInsumos() {
+  return insumosCache;
+}
+async function saveInsumos(reg) {
+  for (const codigo of Object.keys(reg || {})) {
+    const it = reg[codigo];
+    await salvarInsumoRegistro(codigo, it.desc || '', Number(it.usdPorCt || 0), !!it.porUnidade);
+  }
+}
+
+function getInsumo(codigo) {
+  const reg = loadInsumos();
+  return reg[codigo] || null;
+}
+
+// ── Pendências que bloqueiam o cálculo ──
+// Campos null ou de confiança "baixa" ficam pendentes até o usuário editá-los à mão
+// (item.resolvido rastreia o que já foi corrigido, para não voltar a bloquear).
+function computarPendencias(item) {
+  const f = item.ficha;
+  item.resolvido = item.resolvido || {};
+  const pend = [];
+  if ((!f.ref || f.confianca.ref === 'baixa') && !item.resolvido.ref) pend.push('ref');
+  if ((!f.qtdePecas || f.qtdePecas < 1 || f.confianca.qtdePecas === 'baixa') && !item.resolvido.qtdePecas) pend.push('qtdePecas');
+  const compBaixa = f.confianca.composicao === 'baixa';
+  f.composicao.forEach((l, i) => {
+    if ((!l.codigo || !l.unid || compBaixa) && !item.resolvido['linha_' + i]) pend.push('linha_' + i);
+    const tipo = classificarLinha(l);
+    if (l.qtde > 0) {
+      if (tipo === 'insumo' && !getInsumo((l.codigo||'').toUpperCase())) pend.push('preco_' + i);
+      if (tipo === 'diamante_especial' && l._usdPorCtEspecial === undefined) pend.push('preco_' + i);
+    }
+  });
+  return pend;
+}
+
+function escapeHtml(s) { return String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+function escapeAttr(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+// ── Render da revisão ──
+function renderFichaRevisao() {
+  const container = document.getElementById('ficha-revisao-list');
+  const label = document.getElementById('ficha-revisao-label');
+  const calcRow = document.getElementById('ficha-calc-row');
+
+  if (!fichasFila.length) {
+    container.innerHTML = '';
+    label.style.display = 'none';
+    calcRow.style.display = 'none';
+    return;
+  }
+  label.style.display = 'block';
+  calcRow.style.display = 'flex';
+  container.innerHTML = fichasFila.map(item => renderFichaCard(item)).join('');
+  atualizarEstadoCalcular();
+}
+
+function renderFichaCard(item) {
+  if (item.status === 'lendo') {
+    return `<div class="ficha-card lendo" data-item-id="${item.id}">
+      <div class="ficha-card-head"><span>Lendo ficha…</span></div>
+    </div>`;
+  }
+  if (item.status === 'erro') {
+    return `<div class="ficha-card erro" data-item-id="${item.id}">
+      <div class="ficha-card-head">
+        <span style="color:var(--red)">Erro: ${escapeHtml(item.erro)}</span>
+        <div class="btn-row" style="margin:0">
+          ${item.file ? '<button class="btn btn-sm" data-action="reler">Reler esta foto</button>' : ''}
+          <button class="btn btn-sm" data-action="remover">Remover</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  const f = item.ficha;
+  const pend = computarPendencias(item);
+  const pendSet = new Set(pend);
+  const compRows = f.composicao.map((l, i) => renderComposicaoRow(l, i, pendSet)).join('');
+  const ligaFator = item.ligaFatorManual || detectarLigaFator(f.composicao);
+
+  return `<div class="ficha-card" data-item-id="${item.id}">
+    <div class="ficha-card-head">
+      <span style="font-family:'Cormorant Garamond',serif; font-size:18px; color:var(--gold-light);">${escapeHtml(f.ref || '(sem ref)')} ${f.descricao ? '— ' + escapeHtml(f.descricao) : ''}</span>
+      <div class="btn-row" style="margin:0">
+        ${item.file ? '<button class="btn btn-sm" data-action="reler">Reler esta foto</button>' : ''}
+        <button class="btn btn-sm" data-action="remover">Remover</button>
+      </div>
+    </div>
+    <div class="ficha-card-body">
+      <div>${item.thumb ? `<img class="ficha-thumb" src="${item.thumb}">` : ''}</div>
+      <div>
+        <div class="grid-3">
+          <div class="field ficha-mini-field">
+            <label for="ficha_${item.id}_ref">Ref</label>
+            <input type="text" id="ficha_${item.id}_ref" data-field="ref" class="${pendSet.has('ref')?'pend':''}" value="${escapeAttr(f.ref||'')}">
+          </div>
+          <div class="field ficha-mini-field">
+            <label for="ficha_${item.id}_qtdePecas">Qtde peças</label>
+            <input type="number" id="ficha_${item.id}_qtdePecas" data-field="qtdePecas" class="${pendSet.has('qtdePecas')?'pend':''}" value="${f.qtdePecas||''}">
+          </div>
+          <div class="field ficha-mini-field">
+            <label for="ficha_${item.id}_ligaFator">Liga do ouro</label>
+            <select id="ficha_${item.id}_ligaFator" data-field="ligaFator">
+              <option value="1" ${ligaFator==1?'selected':''}>18k (750)</option>
+              <option value="0.5833" ${ligaFator==0.5833?'selected':''}>14k (585)</option>
+              <option value="0.375" ${ligaFator==0.375?'selected':''}>9k (375)</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="field ficha-mini-field">
+            <label for="ficha_${item.id}_cliente">Cliente</label>
+            <input type="text" id="ficha_${item.id}_cliente" data-field="cliente" value="${escapeAttr(f.cliente||'')}">
+          </div>
+          <div class="field ficha-mini-field">
+            <label for="ficha_${item.id}_dataEntrega">Data entrega</label>
+            <input type="text" id="ficha_${item.id}_dataEntrega" data-field="dataEntrega" value="${escapeAttr(f.dataEntrega||'')}">
+          </div>
+          <div class="field ficha-mini-field">
+            <label for="ficha_${item.id}_pesoManuscrito">Peso / AU manuscrito</label>
+            <div style="display:flex; gap:6px;">
+              <input type="number" step="0.001" id="ficha_${item.id}_pesoManuscrito" data-field="pesoManuscrito" placeholder="peso" value="${f.pesoManuscrito??''}">
+              <input type="number" step="0.001" id="ficha_${item.id}_auManuscrito" data-field="auManuscrito" placeholder="AU/AV" value="${f.auManuscrito??''}">
+            </div>
+          </div>
+        </div>
+        ${f.observacoes ? `<div style="font-size:11px; color:var(--text-muted); margin-top:4px;">Obs.: ${escapeHtml(f.observacoes)}</div>` : ''}
+
+        <div class="table-scroll">
+          <table class="ficha-comp-table">
+            <thead><tr><th>Código</th><th>Descrição</th><th>Qtde</th><th>Unid</th><th>Cons.</th><th>Tipo</th></tr></thead>
+            <tbody>${compRows}</tbody>
+          </table>
+        </div>
+
+        <div style="margin-top:12px;">
+          <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input type="checkbox" data-field="confirmado" ${item.confirmado?'checked':''} ${pend.length?'disabled':''}>
+            <span style="font-size:11px;">Confirmo os dados desta ficha${pend.length?' (resolva os campos destacados antes)':''}</span>
+          </label>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function renderComposicaoRow(linha, i, pendSet) {
+  const tipo = classificarLinha(linha);
+  const tipoLabel = { diamante: 'Diamante', diamante_especial: 'Diamante especial', ouro: 'Ouro', insumo: 'Insumo' }[tipo];
+  const linhaPend = pendSet.has('linha_'+i);
+  let extra = '';
+  if (tipo === 'insumo' && linha.qtde > 0 && !getInsumo((linha.codigo||'').toUpperCase())) {
+    extra += `<tr class="linha-insumo-faltante"><td colspan="6" style="padding:8px 6px;">
+      <b style="color:var(--red)">Preço não cadastrado para ${escapeHtml(linha.codigo||'?')}</b> — informar custo US$:
+      <input type="number" step="0.01" style="width:100px; display:inline-block;" data-field="precoinsumo_${i}" class="pend" placeholder="US$/ct">
+      <label style="font-size:10px;"><input type="checkbox" data-field="porunidade_${i}"> por peça (não por ct)</label>
+      <button class="btn btn-sm" data-action="salvar-preco-insumo" data-idx="${i}">Salvar preço</button>
+    </td></tr>`;
+  }
+  if (tipo === 'diamante_especial' && linha.qtde > 0 && linha._usdPorCtEspecial === undefined) {
+    extra += `<tr class="linha-insumo-faltante"><td colspan="6" style="padding:8px 6px;">
+      <b style="color:var(--red)">Diamante especial ${escapeHtml(linha.codigo||'?')}</b> — informar US$/ct:
+      <input type="number" step="0.01" style="width:100px; display:inline-block;" data-field="precodiamesp_${i}" class="pend" placeholder="US$/ct">
+      <button class="btn btn-sm" data-action="salvar-preco-diamante-esp" data-idx="${i}">Usar preço</button>
+    </td></tr>`;
+  }
+  return `<tr>
+      <td data-label="Código"><input type="text" data-field="comp_${i}_codigo" class="${linhaPend?'pend':''}" value="${escapeAttr(linha.codigo||'')}" style="width:120px"></td>
+      <td data-label="Descrição"><input type="text" data-field="comp_${i}_descricao" value="${escapeAttr(linha.descricao||'')}" style="width:160px"></td>
+      <td data-label="Qtde"><input type="number" step="0.001" data-field="comp_${i}_qtde" value="${linha.qtde??''}" style="width:70px"></td>
+      <td data-label="Unid"><input type="text" data-field="comp_${i}_unid" class="${linhaPend?'pend':''}" value="${escapeAttr(linha.unid||'')}" style="width:50px"></td>
+      <td data-label="Cons."><input type="number" step="0.001" data-field="comp_${i}_cons" value="${linha.cons??''}" style="width:60px"></td>
+      <td data-label="Tipo" style="color:var(--text-muted); font-size:10px;">${tipoLabel}</td>
+    </tr>${extra}`;
+}
+
+document.getElementById('ficha-revisao-list').addEventListener('input', onFichaRevisaoInput);
+document.getElementById('ficha-revisao-list').addEventListener('change', onFichaRevisaoInput);
+document.getElementById('ficha-revisao-list').addEventListener('click', onFichaRevisaoClick);
+
+function onFichaRevisaoInput(e) {
+  const el = e.target;
+  const card = el.closest('.ficha-card');
+  if (!card) return;
+  const itemId = parseInt(card.dataset.itemId);
+  const item = fichasFila.find(x => x.id === itemId);
+  if (!item || !item.ficha) return;
+  const field = el.dataset.field;
+  if (!field) return;
+  const f = item.ficha;
+
+  item.resolvido = item.resolvido || {};
+
+  if (field === 'ref') { f.ref = el.value; if (el.value.trim()) item.resolvido.ref = true; }
+  else if (field === 'qtdePecas') { f.qtdePecas = parseInt(el.value) || null; if (f.qtdePecas >= 1) item.resolvido.qtdePecas = true; }
+  else if (field === 'cliente') f.cliente = el.value;
+  else if (field === 'dataEntrega') f.dataEntrega = el.value;
+  else if (field === 'pesoManuscrito') f.pesoManuscrito = el.value === '' ? null : parseFloat(el.value);
+  else if (field === 'auManuscrito') f.auManuscrito = el.value === '' ? null : parseFloat(el.value);
+  else if (field === 'ligaFator') item.ligaFatorManual = parseFloat(el.value);
+  else if (field === 'confirmado') item.confirmado = el.checked;
+  else if (field.startsWith('comp_')) {
+    const parts = field.split('_');
+    const idx = parseInt(parts[1]);
+    const prop = parts[2];
+    const linha = f.composicao[idx];
+    if (linha) {
+      if (prop === 'qtde' || prop === 'cons') linha[prop] = el.value === '' ? null : parseFloat(el.value);
+      else linha[prop] = el.value;
+      if ((prop === 'codigo' || prop === 'unid') && el.value.trim() && linha.codigo && linha.unid) item.resolvido['linha_' + idx] = true;
+    }
+  }
+
+  if (el.classList && el.classList.contains('pend') && el.value !== '') {
+    el.classList.remove('pend');
+  }
+
+  const stillPend = computarPendencias(item);
+  const checkbox = card.querySelector('[data-field="confirmado"]');
+  if (checkbox && field !== 'confirmado') checkbox.disabled = stillPend.length > 0;
+  atualizarEstadoCalcular();
+
+  if (e.type === 'change' && /^comp_\d+_(codigo|unid|qtde)$/.test(field)) {
+    renderFichaRevisao();
+  }
+}
+
+async function onFichaRevisaoClick(e) {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const card = btn.closest('.ficha-card');
+  const itemId = parseInt(card.dataset.itemId);
+  const item = fichasFila.find(x => x.id === itemId);
+  const action = btn.dataset.action;
+
+  if (action === 'reler') { relerFicha(itemId); return; }
+  if (action === 'remover') { fichasFila = fichasFila.filter(x => x.id !== itemId); renderFichaRevisao(); return; }
+  if (action === 'salvar-preco-insumo') {
+    const idx = parseInt(btn.dataset.idx);
+    const linha = item.ficha.composicao[idx];
+    const input = card.querySelector(`[data-field="precoinsumo_${idx}"]`);
+    const usd = parseFloat(input.value);
+    if (!usd || usd <= 0) { toast('Informe um preço válido.'); return; }
+    const porUnidCheckbox = card.querySelector(`[data-field="porunidade_${idx}"]`);
+    try {
+      await salvarInsumoRegistro((linha.codigo||'').toUpperCase(), linha.descricao, usd, porUnidCheckbox ? porUnidCheckbox.checked : false);
+      toast('Preço de ' + linha.codigo + ' salvo no cadastro.');
+      renderFichaRevisao();
+      renderInsumosCadastro();
+    } catch(err) {
+      tratarErroSupabase(err, 'Salvar preço de insumo');
+    }
+    return;
+  }
+  if (action === 'salvar-preco-diamante-esp') {
+    const idx = parseInt(btn.dataset.idx);
+    const input = card.querySelector(`[data-field="precodiamesp_${idx}"]`);
+    const usd = parseFloat(input.value);
+    if (!usd || usd <= 0) { toast('Informe um preço válido.'); return; }
+    item.ficha.composicao[idx]._usdPorCtEspecial = usd;
+    renderFichaRevisao();
+    return;
+  }
+}
+
+function atualizarEstadoCalcular() {
+  const btn = document.getElementById('btn-calcular-fichas');
+  if (!btn) return;
+  const fichasOk = fichasFila.filter(f => f.status === 'ok');
+  const todasProntas = fichasOk.length > 0 && fichasOk.every(f => f.confirmado && computarPendencias(f).length === 0);
+  btn.disabled = !todasProntas;
+}
+
+function limparFichas() {
+  fichasFila = [];
+  renderFichaRevisao();
+  document.getElementById('ficha-resultado-box').style.display = 'none';
+}
+
+// ── Cálculo final (mesma matemática do calcular() principal) ──
+function calcularFichas() {
+  const cotacao = getCotacaoAtual();
+  if (!cotacao) { toast('Cadastre a cotação do ouro primeiro.'); showTab('calc'); showCotacaoForm(); return; }
+  const cambioUSD = cotacao.usd || 5.40;
+  const MULT = MULT_OURO;
+
+  const resultados = [];
+  fichasFila.filter(f => f.status === 'ok' && f.confirmado).forEach(item => {
+    const f = item.ficha;
+    const ligaFator = item.ligaFatorManual || detectarLigaFator(f.composicao);
+    let gramasTotais = 0;
+    let valorDiamantesBRL = 0;
+    let valorInsumosBRL = 0;
+    const linhas = [];
+
+    f.composicao.forEach(linha => {
+      const qtde = linha.qtde || 0;
+      if (!qtde) return;
+      const tipo = classificarLinha(linha);
+
+      if (tipo === 'ouro') {
+        gramasTotais += qtde;
+      } else if (tipo === 'diamante') {
+        const pontos = decodificarPontosDiamante(linha.codigo);
+        const faixa = pontos !== null ? faixaPorPontos(pontos) : null;
+        if (faixa) {
+          const buraco = pontos > faixa.max;
+          const valorUSD = qtde * faixa.usd;
+          const valorBRL = valorUSD * cambioUSD;
+          valorDiamantesBRL += valorBRL;
+          linhas.push({ label: `Diamante ${linha.codigo} (${pontos} pts${buraco?' — buraco entre faixas':''}, faixa ${faixa.label}) × ${qtde} CT`, val: 'R$ ' + fmt(valorBRL) });
+        } else {
+          linhas.push({ label: `⚠ Diamante ${linha.codigo}: não foi possível decodificar os pontos`, val: '' });
+        }
+      } else if (tipo === 'diamante_especial') {
+        const usdPorCt = linha._usdPorCtEspecial || 0;
+        const valorUSD = qtde * usdPorCt;
+        const valorBRL = valorUSD * cambioUSD;
+        valorDiamantesBRL += valorBRL;
+        linhas.push({ label: `Diamante especial ${linha.codigo} × ${qtde} CT × US$${fmt(usdPorCt)}`, val: 'R$ ' + fmt(valorBRL) });
+      } else {
+        const reg = getInsumo((linha.codigo||'').toUpperCase());
+        const usdPorCt = reg ? reg.usdPorCt : 0;
+        const porUnidade = reg ? reg.porUnidade : false;
+        const valorBRL = porUnidade ? (qtde * cambioUSD * FATOR_INSUMO * usdPorCt) : (1 * qtde * cambioUSD * FATOR_INSUMO * usdPorCt);
+        valorInsumosBRL += valorBRL;
+        linhas.push({ label: `Insumo ${linha.codigo} × ${qtde} ${porUnidade?'un':'CT'} × R$${fmt(cambioUSD)} × 1,2 × US$${fmt(usdPorCt)}`, val: 'R$ ' + fmt(valorBRL) });
+      }
+    });
+
+    const valorOuro = gramasTotais * cotacao.fino * ligaFator * MULT;
+    const custoLote = valorOuro + valorDiamantesBRL + valorInsumosBRL;
+    const qtdePecas = f.qtdePecas || 1;
+    const custoUnitario = custoLote / qtdePecas;
+
+    let alerta = null;
+    if (f.auManuscrito) {
+      const div = Math.abs(gramasTotais - f.auManuscrito) / f.auManuscrito;
+      if (div > 0.05) alerta = `Divergência de ${(div*100).toFixed(1)}% entre gramas calculadas (${fmt(gramasTotais)}) e AU manuscrito (${fmt(f.auManuscrito)})`;
+    }
+
+    const detalhamento = [
+      { label: `Ouro: ${fmt(gramasTotais)}g × R$${fmt(cotacao.fino)}/g × fator ${ligaFator} × 1,34`, val: 'R$ ' + fmt(valorOuro) },
+      ...linhas,
+      { label: '', val: '' },
+      { label: 'Total do lote', val: 'R$ ' + fmt(custoLote) },
+      { label: `VALOR UNITÁRIO (÷ ${qtdePecas} peças)`, val: 'R$ ' + fmt(custoUnitario), total: true }
+    ];
+
+    resultados.push({ ref: f.ref, qtdePecas, custoLote, custoUnitario, detalhamento, alerta, thumb: item.thumb, gramasTotais, ligaFator });
+  });
+
+  if (!resultados.length) { toast('Confirme ao menos uma ficha para calcular.'); return; }
+  window._ultimosResultadosFicha = resultados;
+  renderResultadoFichas(resultados);
+}
+
+function renderResultadoFichas(resultados) {
+  const box = document.getElementById('ficha-resultado-box');
+  const body = document.getElementById('ficha-resultado-body');
+  box.style.display = 'block';
+  body.innerHTML = resultados.map((r, i) => `
+    <tr>
+      <td data-label="REF">${escapeHtml(r.ref || '(sem ref)')}${r.alerta ? ' <span title="'+escapeAttr(r.alerta)+'" style="color:var(--gold)">⚠</span>' : ''}</td>
+      <td data-label="Qtde">${r.qtdePecas}</td>
+      <td class="price" data-label="Total lote">R$ ${fmt(r.custoLote)}</td>
+      <td class="price" data-label="Valor unitário">R$ ${fmt(r.custoUnitario)}</td>
+      <td data-label="Ações"><button class="btn btn-sm" onclick="salvarPecaDeFicha(${i})">Salvar peça</button></td>
+    </tr>
+    <tr><td colspan="5" style="padding:0;">
+      <div style="padding:8px 12px; font-size:11px; color:var(--text-dim);">
+        ${r.detalhamento.map(l => (l.label || l.val) ? `<div style="display:flex; justify-content:space-between; gap:12px; ${l.total?'color:var(--gold-light); font-weight:600; border-top:1px solid var(--border); margin-top:4px; padding-top:4px;':''}"><span>${l.label}</span><span>${l.val}</span></div>` : '<div style="height:4px"></div>').join('')}
+      </div>
+    </td></tr>
+  `).join('');
+  box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+async function salvarPecaDeFicha(i) {
+  const r = (window._ultimosResultadosFicha || [])[i];
+  if (!r) return;
+  const peca = {
+    id: Date.now(),
+    nome: r.ref || ('Ficha ' + (state.pecas.length+1)),
+    peso: r.gramasTotais,
+    ligaFator: r.ligaFator,
+    diamonds: [],
+    insumos: [],
+    qtdePecas: r.qtdePecas,
+    custoLote: r.custoLote,
+    custoUnitario: r.custoUnitario,
+    fotoThumb: r.thumb || null,
+    fonte: 'ficha',
+    criado: new Date().toLocaleDateString('pt-BR'),
+  };
+  try {
+    const idx = state.pecas.findIndex(p => p.nome === peca.nome);
+    if (idx >= 0) peca.id = state.pecas[idx].id;
+    peca.id = await salvarPecaReferencia(peca);
+    if (idx >= 0) state.pecas[idx] = peca;
+    else state.pecas.unshift(peca);
+    toast('Peça "' + peca.nome + '" salva com foto de comprovante.');
+  } catch(e) {
+    tratarErroSupabase(e, 'Salvar peça da ficha');
+  }
+}
+
+function copiarResultadoFichas() {
+  const resultados = window._ultimosResultadosFicha || [];
+  let text = 'REF\tQtde\tTotal lote\tValor unitário\n';
+  resultados.forEach(r => { text += `${r.ref}\t${r.qtdePecas}\tR$ ${fmt(r.custoLote)}\tR$ ${fmt(r.custoUnitario)}\n`; });
+  navigator.clipboard.writeText(text).then(() => toast('Resultado copiado.'));
+}
+
+// ── Contador diário de fichas lidas ──
+async function incrementarContadorFichas() {
+  try {
+    await obterProximoNumeroFicha();
+    await atualizarContadorFichasUI();
+  } catch(e) {
+    tratarErroSupabase(e, 'Atualizar contador de fichas');
+  }
+}
+
+async function atualizarContadorFichasUI() {
+  const hoje = new Date().toLocaleDateString('pt-BR');
+  const el = document.getElementById('ficha-contador');
+  if (!el) return;
+  if (!supabaseClient || !currentUser) { el.textContent = 'fichas lidas hoje: 0'; return; }
+  const { data, error } = await supabaseClient
+    .from('fichas_contador')
+    .select('valor_atual')
+    .eq('data_referencia', hoje)
+    .maybeSingle();
+  if (error) { console.warn('[Supabase] Contador não carregado:', error.message); return; }
+  const count = data ? (data.valor_atual || 0) : 0;
+  if (el) el.textContent = 'fichas lidas hoje: ' + count;
+}
+
+// ══════════════════════════════════════════════
+// CADASTRO DE INSUMOS (aba "Insumos")
+// ══════════════════════════════════════════════
+function renderInsumosCadastro() {
+  const reg = loadInsumos();
+  const body = document.getElementById('insumos-cadastro-body');
+  const codigos = Object.keys(reg).sort();
+  if (!codigos.length) {
+    body.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--text-muted);">Nenhum insumo cadastrado ainda.</td></tr>';
+    return;
+  }
+  body.innerHTML = codigos.map(cod => {
+    const it = reg[cod];
+    return `<tr data-cod="${escapeAttr(cod)}">
+      <td data-label="Código">${escapeHtml(cod)}</td>
+      <td data-label="Descrição">${escapeHtml(it.desc||'')}</td>
+      <td class="price" data-label="US$">${fmt(it.usdPorCt)}</td>
+      <td data-label="Cobrança">${it.porUnidade ? 'por peça' : 'por CT'}</td>
+      <td data-label="Atualizado" style="color:var(--text-muted); font-size:11px;">${it.atualizado||''}</td>
+      <td data-label="Ações">
+        <button class="btn btn-sm" data-action="editar">Editar</button>
+        <button class="btn btn-sm" style="color:var(--red)" data-action="excluir">×</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function onInsumosCadastroClick(e) {
+  const btn = e.target.closest('[data-action]');
+  if (!btn) return;
+  const row = btn.closest('tr[data-cod]');
+  if (!row) return;
+  const codigo = row.dataset.cod;
+  if (btn.dataset.action === 'editar') editarInsumoCadastro(codigo);
+  else if (btn.dataset.action === 'excluir') excluirInsumoCadastro(codigo);
+}
+document.getElementById('insumos-cadastro-body').addEventListener('click', onInsumosCadastroClick);
+
+async function salvarInsumoCadastro() {
+  const codigo = document.getElementById('inp-ins-codigo').value.trim().toUpperCase();
+  const desc = document.getElementById('inp-ins-desc').value.trim();
+  const usd = parseFloat(document.getElementById('inp-ins-usd').value);
+  const porUnidade = document.getElementById('inp-ins-porunidade').value === '1';
+  if (!codigo) { toast('Informe o código.'); return; }
+  if (!usd || usd <= 0) { toast('Informe o preço em US$.'); return; }
+  try {
+    await salvarInsumoRegistro(codigo, desc, usd, porUnidade);
+    document.getElementById('inp-ins-codigo').value = '';
+    document.getElementById('inp-ins-desc').value = '';
+    document.getElementById('inp-ins-usd').value = '';
+    document.getElementById('inp-ins-porunidade').value = '0';
+    renderInsumosCadastro();
+    toast('Insumo ' + codigo + ' salvo.');
+  } catch(e) {
+    tratarErroSupabase(e, 'Salvar insumo');
+  }
+}
+
+function editarInsumoCadastro(codigo) {
+  const it = loadInsumos()[codigo];
+  if (!it) return;
+  document.getElementById('inp-ins-codigo').value = codigo;
+  document.getElementById('inp-ins-desc').value = it.desc || '';
+  document.getElementById('inp-ins-usd').value = it.usdPorCt;
+  document.getElementById('inp-ins-porunidade').value = it.porUnidade ? '1' : '0';
+}
+
+async function excluirInsumoCadastro(codigo) {
+  if (!confirm('Excluir o insumo ' + codigo + '?')) return;
+  try {
+    await excluirInsumoRepositorio(codigo);
+    renderInsumosCadastro();
+    toast('Insumo removido.');
+  } catch(e) {
+    tratarErroSupabase(e, 'Excluir insumo');
+  }
+}
+
+function baixarArquivo(nome, conteudo, tipo) {
+  const blob = new Blob([conteudo], { type: tipo });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = nome;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function exportarInsumosJSON() {
+  baixarArquivo('insumos.json', JSON.stringify(loadInsumos(), null, 2), 'application/json');
+}
+
+function exportarInsumosCSV() {
+  const reg = loadInsumos();
+  let csv = 'codigo,descricao,usdPorCt,porUnidade,atualizado\n';
+  Object.keys(reg).forEach(cod => {
+    const it = reg[cod];
+    csv += `${cod},"${(it.desc||'').replace(/"/g,'""')}",${it.usdPorCt},${it.porUnidade?1:0},${it.atualizado||''}\n`;
+  });
+  baixarArquivo('insumos.csv', csv, 'text/csv');
+}
+
+function importarInsumos(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+    reader.onload = async () => {
+    const texto = reader.result;
+    const reg = loadInsumos();
+    try {
+      if (file.name.toLowerCase().endsWith('.json')) {
+        Object.assign(reg, JSON.parse(texto));
+      } else {
+        const linhas = texto.split('\n').map(l => l.trim()).filter(Boolean);
+        linhas.slice(1).forEach(l => {
+          const cols = l.split(',');
+          const codigo = cols[0];
+          if (!codigo) return;
+          reg[codigo] = {
+            desc: (cols[1]||'').replace(/^"|"$/g,''),
+            usdPorCt: parseFloat(cols[2]) || 0,
+            porUnidade: cols[3] === '1',
+            unid: cols[3] === '1' ? 'UN' : 'CT',
+            atualizado: cols[4] || new Date().toLocaleDateString('pt-BR')
+          };
+        });
+      }
+      await saveInsumos(reg);
+      renderInsumosCadastro();
+      toast('Insumos importados.');
+    } catch(err) {
+      toast('Falha ao importar: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  e.target.value = '';
+}
+
+// ══════════════════════════════════════════════
+// TEMA (claro / escuro)
+// ══════════════════════════════════════════════
+function applyTheme(theme) {
+  const isLight = theme === 'light';
+  if (isLight) document.documentElement.setAttribute('data-theme', 'light');
+  else document.documentElement.removeAttribute('data-theme');
+  const btn = document.getElementById('theme-toggle');
+  if (btn) btn.textContent = isLight ? '☾ Tema escuro' : '☀ Tema claro';
+}
+
+function toggleTheme() {
+  const atual = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+  const novo = atual === 'light' ? 'dark' : 'light';
+  applyTheme(novo);
+  try { localStorage.setItem('jo_theme', novo); } catch(e) {}
+}
+
+// ══════════════════════════════════════════════
+// ORÇAMENTO PDF / IMPRESSÃO
+// ══════════════════════════════════════════════
+function linhaImp(label, val) {
+  return '<tr><td style="padding:8px 0; border-bottom:1px solid #eee;">' + label +
+         '</td><td style="padding:8px 0; border-bottom:1px solid #eee; text-align:right; white-space:nowrap;">' + val + '</td></tr>';
+}
+
+function imprimirOrcamento() {
+  const c = window._lastCalc;
+  if (!c) { toast('Calcule a peça primeiro.'); return; }
+
+  const nome   = document.getElementById('inp-nome').value.trim() || 'Peça sem nome';
+  const hoje   = new Date().toLocaleDateString('pt-BR');
+  const cambio = c.cotacao.usd || 5.40;
+
+  let rows = linhaImp('Ouro · ' + c.peso + 'g · ' + getLigaLabel(c.ligaFator), 'R$ ' + fmt(c.valorOuro));
+
+  c.diamonds.forEach(d => {
+    rows += linhaImp('Diamante ' + d.label + ' × ' + d.ct + ' CT',
+                     'R$ ' + fmt(d.ct * d.usdPerCt * cambio));
+  });
+
+  c.insumos.forEach(ins => {
+    const q = ins.qty > 0 ? ins.qty : 1;
+    rows += linhaImp(ins.nome + ' · ' + q + ' un × ' + ins.ct + ' CT × US$' + fmt(ins.custoUsd), 'R$ ' + fmt(q * ins.ct * cambio * FATOR_INSUMO * ins.custoUsd));
+  });
+
+  document.getElementById('print-area').innerHTML = `
+    <div style="font-family:'DM Mono',monospace; color:#1a1a1a; padding:32px; max-width:680px; margin:0 auto;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-end; border-bottom:2px solid #c9a84c; padding-bottom:16px; margin-bottom:24px;">
+        <div>
+          <div style="font-family:'Cormorant Garamond',serif; font-size:28px; color:#8a6f2e;">Intelligent Calculator <span style="font-style:italic;">Joalheria</span></div>
+          <div style="font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:#999;">Orçamento de Peça</div>
+        </div>
+        <div style="text-align:right; font-size:12px; color:#555;">
+          <div>${hoje}</div>
+          <div>Cotação: R$ ${fmt(c.cotacao.fino)}/g · US$ ${fmt(cambio)}</div>
+        </div>
+      </div>
+      <div style="font-family:'Cormorant Garamond',serif; font-size:22px; margin-bottom:18px; color:#222;">${escapeHtml(nome)}</div>
+      <table style="width:100%; border-collapse:collapse; font-size:13px;">
+        <thead><tr>
+          <th style="text-align:left; border-bottom:1px solid #ccc; padding:8px 0; font-size:11px; text-transform:uppercase; letter-spacing:0.1em; color:#999; font-weight:400;">Item</th>
+          <th style="text-align:right; border-bottom:1px solid #ccc; padding:8px 0; font-size:11px; text-transform:uppercase; letter-spacing:0.1em; color:#999; font-weight:400;">Valor</th>
+        </tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+      <div style="display:flex; justify-content:space-between; margin-top:22px; padding-top:14px; border-top:2px solid #c9a84c; font-family:'Cormorant Garamond',serif; font-size:24px; color:#8a6f2e;">
+        <span>Total</span><span>R$ ${fmt(c.totalGeral)}</span>
+      </div>
+      <div style="margin-top:36px; font-size:10px; color:#aaa; text-align:center;">Orçamento gerado em ${hoje} — valores sujeitos à cotação do dia.</div>
+    </div>
+  `;
+  window.print();
+}
+
+// ══════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════
+let _temaSalvo = 'dark';
+try { _temaSalvo = localStorage.getItem('jo_theme') || 'dark'; } catch(e) {}
+try { localStorage.removeItem('jo_api_key'); } catch(e) {}
+applyTheme(_temaSalvo);
+
+async function iniciarApp() {
+  renderAuthUI();
+  atualizarDisplayCotacao();
+  renderTabela();
+  renderInsumosCadastro();
+  atualizarContadorFichasUI();
+
+  if (!initSupabaseClient()) {
+    renderAuthUI();
+    document.getElementById('cotacao-form').style.display = 'block';
+    document.getElementById('inp-usd').value = 5.40;
+    return;
+  }
+
+  supabaseClient.auth.onAuthStateChange(async (_event, session) => {
+    // INITIAL_SESSION dispara assim que o listener é registrado, antes do
+    // getSession() abaixo terminar — ignorar aqui evita carregar os dados
+    // operacionais duas vezes no boot. Eventos seguintes (SIGNED_IN,
+    // SIGNED_OUT, TOKEN_REFRESHED...) continuam tratados normalmente.
+    if (_event === 'INITIAL_SESSION') return;
+    currentUser = session ? session.user : null;
+    if (currentUser) await carregarPapelUsuario();
+    else currentUserRole = 'viewer';
+    renderAuthUI();
+    await carregarDadosOperacionais();
+  });
+
+  const { data, error } = await supabaseClient.auth.getSession();
+  if (error) {
+    setSupabaseStatus('Não foi possível restaurar a sessão.', 'erro');
+    console.warn('[Supabase] Sessão:', error.message);
+  }
+  currentUser = data && data.session ? data.session.user : null;
+  if (currentUser) {
+    await carregarPapelUsuario();
+    renderAuthUI();
+    await carregarDadosOperacionais();
+  } else {
+    renderAuthUI();
+    setSupabaseStatus('Faça login para carregar os dados do Supabase.', 'info');
+  }
+
+  if (!state.cotacoes.length) {
+    document.getElementById('cotacao-form').style.display = 'block';
+    document.getElementById('inp-usd').value = 5.40;
+  }
+}
+
+iniciarApp();
+</script>
+
+</body>
+</html>
