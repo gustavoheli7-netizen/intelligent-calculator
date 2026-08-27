@@ -924,7 +924,7 @@ header { padding: 16px; flex-wrap: wrap; gap: 10px; }
     <div class="field">
       <label for="inp-liga">Liga do ouro</label>
       <select id="inp-liga">
-        <option value="1">750 (18k) — fator 0.750</option>
+        <option value="0.75">750 (18k) — fator 0.750</option>
         <option value="0.5833">585 (14k) — fator 0.583</option>
         <option value="0.375">375 (9k) — fator 0.375</option>
         <option value="custom">Outro fator...</option>
@@ -1329,7 +1329,7 @@ function pecaFromDb(row) {
     id: row.id,
     nome: row.nome,
     peso: Number(row.peso || 0),
-    ligaFator: Number(row.liga_fator || 1),
+    ligaFator: Number(row.liga_fator || 0.75),
     qtdePecas: row.qtde_pecas,
     custoLote: row.custo_lote === null ? undefined : Number(row.custo_lote),
     custoUnitario: row.custo_unitario === null ? undefined : Number(row.custo_unitario),
@@ -1448,7 +1448,7 @@ async function salvarPecaReferencia(peca) {
   const payload = {
     nome: peca.nome,
     peso: peca.peso || 0,
-    ligaFator: Number(peca.ligaFator || 1),
+    ligaFator: Number(peca.ligaFator || 0.75),
     qtdePecas: peca.qtdePecas || null,
     custoLote: peca.custoLote === undefined ? null : peca.custoLote,
     custoUnitario: peca.custoUnitario === undefined ? null : peca.custoUnitario,
@@ -1949,7 +1949,7 @@ function renderResult(lines) {
 function limparForm() {
   document.getElementById('inp-nome').value = '';
   document.getElementById('inp-peso').value = '';
-  document.getElementById('inp-liga').value = '1';
+  document.getElementById('inp-liga').value = '0.75';
   document.getElementById('field-liga-custom').style.display = 'none';
   document.getElementById('diamond-list').innerHTML = '';
   document.getElementById('insumo-list').innerHTML = '';
@@ -2004,7 +2004,7 @@ function carregarPeca(id) {
   document.getElementById('inp-peso').value = p.peso;
 
   const ligaSelect = document.getElementById('inp-liga');
-  const knownValues = ['1', '0.5833', '0.375'];
+  const knownValues = ['0.75', '0.5833', '0.375'];
   if (knownValues.includes(String(p.ligaFator))) {
     ligaSelect.value = p.ligaFator;
     document.getElementById('field-liga-custom').style.display = 'none';
@@ -2083,7 +2083,7 @@ function onPecasListClick(e) {
 document.getElementById('pecas-list').addEventListener('click', onPecasListClick);
 
 function getLigaLabel(v) {
-  const map = { '1': '18k (750)', '0.5833': '14k (585)', '0.375': '9k (375)' };
+  const map = { '0.75': '18k (750)', '0.5833': '14k (585)', '0.375': '9k (375)' };
   return map[String(v)] || ('fator ' + v);
 }
 
@@ -2515,7 +2515,7 @@ function detectarLigaFator(composicao) {
   const texto = composicao.map(l => (l.codigo||'') + ' ' + (l.descricao||'')).join(' ').toUpperCase();
   if (texto.includes('14K') || texto.includes(' 585')) return 0.5833;
   if (texto.includes('9K') || texto.includes(' 375')) return 0.375;
-  return 1;
+  return 0.75;
 }
 
 // ── Cadastro de insumos (cache em memória carregado do Supabase) ──
@@ -2623,7 +2623,7 @@ function renderFichaCard(item) {
           <div class="field ficha-mini-field">
             <label for="ficha_${item.id}_ligaFator">Liga do ouro</label>
             <select id="ficha_${item.id}_ligaFator" data-field="ligaFator">
-              <option value="1" ${ligaFator==1?'selected':''}>18k (750)</option>
+              <option value="0.75" ${ligaFator==0.75?'selected':''}>18k (750)</option>
               <option value="0.5833" ${ligaFator==0.5833?'selected':''}>14k (585)</option>
               <option value="0.375" ${ligaFator==0.375?'selected':''}>9k (375)</option>
             </select>

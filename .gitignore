@@ -7,3 +7,6 @@ site-public.zip
 deploy-site-public.zip
 fatt.backup-*.html
 .claude/settings.local.json
+
+# Local Netlify folder
+.netlify
