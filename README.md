@@ -65,7 +65,29 @@ Nenhuma credencial real (chave de API, URL de projeto Supabase) está presente n
 
 ## Screenshots
 
-_(adicionar screenshots da calculadora, da leitura de ficha por foto e do histórico de peças)_
+> Interface real do projeto rodando localmente. Todos os dados são sintéticos — nenhuma cotação, ficha, preço ou credencial real.
+
+### Calculadora
+
+Cotação do dia (fino do ouro, câmbio e multiplicador), dados da peça e liga do ouro, com diamantes e insumos extras configuráveis linha a linha.
+
+![Tela principal da calculadora](docs/images/calculadora.png)
+
+### Resultado do cálculo
+
+Composição detalhada do preço — ouro (`peso × fino × fator de liga × 1,34`), subtotal de diamantes (US$ → R$ pelo câmbio do dia) e insumos extras — com total geral e ações de salvar peça de referência ou gerar orçamento.
+
+![Resultado detalhado do cálculo](docs/images/resultado.png)
+
+### Leitura de ficha por IA (visão multimodal)
+
+A partir da foto de uma ordem de produção, o Claude devolve os campos estruturados em JSON (ref, descrição, quantidade, composição com os códigos de matéria-prima). A tela de revisão detecta a liga do ouro, classifica cada linha (ouro / diamante / insumo) e **bloqueia o cálculo até o usuário resolver as pendências** — campos de baixa confiança ou insumos sem preço cadastrado.
+
+![Tela de revisão da ficha extraída por IA](docs/images/leitura-ficha-ia.png)
+
+### Tema claro
+
+![Calculadora em tema claro](docs/images/tema-claro.png)
 
 ## Como executar
 
